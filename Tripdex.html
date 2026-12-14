@@ -9,11 +9,11 @@
 <title>Lisbon trip</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-/* Layout: sticky banner with four tabs (Overview, Stages, Weather, Facts); stages read like a cycling race book with a map and a climb profile per day. */
+/* Layout: sticky banner with four tabs; the trip is split into Outbound and Return with a rest-day card between; stages read like a race book. */
 :root {
   --bg: #eef2f5; --surface: #ffffff; --surface-2: #e4eaef; --fg: #14212b; --muted: #566672; --line: #d3dce3;
   --accent: #0b6e8a; --warn: #a96400; --bad: #b3261e; --ice: #2b5fb8; --ok: #2f7d4f;
-  --warn-bg: #fbeed5; --bad-bg: #f9dedc; --ice-bg: #dfe9fa; --ok-bg: #dff1e5;
+  --warn-bg: #fbeed5; --bad-bg: #f9dedc; --ice-bg: #dfe9fa; --ok-bg: #dff1e5; --accent-bg: #d9eef5; --peach: #d97757; --peach-bg: #fbe9e1; --peach-fg: #8a3b1e; --maps: #34a853; --maps-bg: #e6f4ea; --maps-fg: #137333;
   --g0: #8fc79a; --g1: #e3c25a; --g2: #e08f45; --g3: #c9473b;
   --banner: #14212b; --banner-fg: #f2f6f8; --banner-mut: #9fb3c0;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
@@ -22,57 +22,123 @@
   :root {
     --bg: #0e171d; --surface: #16232c; --surface-2: #1d2e39; --fg: #e6eef3; --muted: #93a6b3; --line: #2a3d4a;
     --accent: #5cc3e0; --warn: #f2b45a; --bad: #ff8a80; --ice: #8db4ff; --ok: #6fcf97;
-    --warn-bg: #3a2d14; --bad-bg: #3e1d1b; --ice-bg: #1b2a47; --ok-bg: #173325;
+    --warn-bg: #3a2d14; --bad-bg: #3e1d1b; --ice-bg: #1b2a47; --ok-bg: #173325; --accent-bg: #163240; --peach-bg: #3a2219; --peach-fg: #f2b9a0; --maps-bg: #14301e; --maps-fg: #81c995;
     --g0: #5fa56e; --g1: #c9a63f; --g2: #cf7a36; --g3: #d6584c;
     --banner: #0a1217; --banner-fg: #e6eef3; --banner-mut: #7f95a3;
     color-scheme: dark;
   }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 15px; line-height: 1.45; -webkit-text-size-adjust: 100%; padding-bottom: env(safe-area-inset-bottom, 0px); }
 button, input { font: inherit; color: var(--fg); }
 a { color: var(--accent); }
 a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h2, h3 { margin: 0; }
 .top { position: sticky; top: 0; z-index: 20; background: var(--banner); color: var(--banner-fg); padding-top: env(safe-area-inset-top, 0px); }
 .topin { max-width: 860px; margin: 0 auto; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
-.brand { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.brand { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .brand h1 { font-size: 1.15rem; margin: 0; letter-spacing: -0.01em; }
+.brand .r { display: flex; align-items: center; gap: 10px; }
 .brand .cnt { font-size: 0.8rem; color: var(--banner-mut); text-align: right; }
-.tabs { display: flex; gap: 2px; margin-top: 8px; overflow-x: auto; }
+.unit { background: transparent; border: 1px solid var(--banner-mut); color: var(--banner-fg); border-radius: 6px; padding: 3px 9px; font-size: 0.75rem; font-weight: 700; cursor: pointer; min-height: 28px; }
+.tabs { display: flex; gap: 2px; margin-top: 6px; overflow-x: auto; }
 .tab { background: none; border: 0; border-bottom: 3px solid transparent; color: var(--banner-mut); padding: 10px 14px; font-weight: 700; font-size: 0.9rem; cursor: pointer; white-space: nowrap; min-height: 44px; }
 .tab[aria-selected=true] { color: var(--banner-fg); border-bottom-color: var(--accent); }
 .wrap { max-width: 860px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right, 0px)) 56px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; }
+#view { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .sub { color: var(--muted); font-size: 0.85rem; }
-.btn { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; min-height: 40px; font-weight: 600; cursor: pointer; }
+.btn { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; min-height: 40px; font-weight: 600; cursor: pointer; text-decoration: none; color: var(--fg); display: inline-flex; align-items: center; gap: 6px; }
+.btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn svg { width: 16px; height: 16px; }
 .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .banner { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--surface); font-size: 0.88rem; }
 .banner.err { background: var(--bad-bg); border-color: var(--bad); }
-.pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
-.pill { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 0.82rem; cursor: pointer; white-space: nowrap; min-height: 36px; }
+.pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; align-items: center; }
+.pill { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-weight: 700; font-size: 0.82rem; cursor: pointer; white-space: nowrap; min-height: 36px; color: var(--fg); }
 .pill[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pill.past { opacity: 0.6; }
+.pl { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; padding: 0 2px 0 6px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.pad { padding: 14px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { font-size: 0.75rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); white-space: nowrap; }
 .chip.warn { background: var(--warn-bg); color: var(--warn); }
 .chip.bad { background: var(--bad-bg); color: var(--bad); }
 .chip.ice { background: var(--ice-bg); color: var(--ice); }
 .chip.ok { background: var(--ok-bg); color: var(--ok); }
-/* overview */
-.stage { display: grid; gap: 8px; padding: 14px; cursor: pointer; text-align: left; width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; color: var(--fg); }
-.stage .h { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; align-items: baseline; }
+.xt { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.02em; padding: 2px 9px; border-radius: 999px; border: 1.5px solid var(--accent); color: var(--accent); white-space: nowrap; }
+.xt.hot { border-color: var(--bad); color: var(--bad); }
+.xt.cold { border-color: var(--ice); color: var(--ice); }
+.xt.wet { border-color: var(--warn); color: var(--warn); }
+/* icons and images */
+.slot { display: flex; align-items: center; justify-content: center; color: var(--accent); }
+.slot svg { width: 46%; height: 46%; max-width: 44px; max-height: 44px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb { flex: none; width: 60px; height: 60px; border-radius: 12px; background: var(--accent-bg); overflow: hidden; }
+.thumb .slot { width: 100%; height: 100%; }
+.ph { position: relative; height: 104px; border-radius: 12px; overflow: hidden; background: var(--accent-bg); min-width: 0; }
+.ph .slot { position: absolute; inset: 0; }
+.ph .phn { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 10px 7px; background: linear-gradient(transparent, rgba(8, 16, 22, 0.78)); color: #fff; font-weight: 700; font-size: 0.9rem; }
+.ph .phn small { display: block; font-weight: 600; opacity: 0.85; font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.hero2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* leg headings and rest card */
+.leg-h { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; padding-top: 6px; border-top: 3px solid var(--accent); }
+.leg-h h2 { font-size: 1.15rem; }
+.leg-h span { font-size: 0.82rem; color: var(--muted); }
+.rest { padding: 14px; display: grid; gap: 6px; border: 1.5px dashed var(--muted); border-radius: 12px; background: transparent; }
+.rest.here { border-color: var(--accent); background: var(--accent-bg); }
+.rest .no { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+/* stage cards */
+a.stage { display: grid; gap: 10px; padding: 14px; text-decoration: none; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 0 var(--line); }
+a.stage.focus { border: 2px solid var(--accent); }
+a.stage:active { background: var(--surface-2); }
+a.stage.done { padding: 10px 14px; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; color: var(--muted); background: transparent; box-shadow: none; }
+a.stage.done b { color: var(--fg); }
+.ck { width: 22px; height: 22px; border-radius: 50%; background: var(--ok-bg); color: var(--ok); display: flex; align-items: center; justify-content: center; }
+.ck svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.stage .h { display: flex; gap: 12px; align-items: center; }
+.stage .ht { flex: 1; min-width: 0; }
 .stage .no { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-.stage .t { font-weight: 800; font-size: 1.02rem; }
+.stage .t { font-weight: 800; font-size: 1.05rem; }
+.go { flex: none; width: 24px; height: 24px; color: var(--muted); }
+.go svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .stats { display: flex; flex-wrap: wrap; gap: 4px 16px; font-variant-numeric: tabular-nums; font-size: 0.88rem; }
 .stats b { font-weight: 800; }
 .stats .k { color: var(--muted); font-size: 0.75rem; margin-left: 3px; }
-.spark { width: 100%; height: 44px; display: block; }
+.spark { width: 100%; height: 48px; display: block; }
+.sk { height: 48px; border-radius: 6px; background: repeating-linear-gradient(90deg, var(--surface-2) 0 14px, transparent 14px 20px); opacity: 0.6; }
 .tot { padding: 12px 14px; display: flex; flex-wrap: wrap; gap: 4px 18px; font-variant-numeric: tabular-nums; }
+/* weather boxes: same set everywhere */
+.mgrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.mbox { border: 1px solid var(--line); border-radius: 9px; padding: 6px 4px 7px; text-align: center; background: var(--surface); min-width: 0; font-variant-numeric: tabular-nums; }
+.mbox .l { font-size: 0.6rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); white-space: nowrap; }
+.mbox b { display: block; font-size: 1.02rem; line-height: 1.25; }
+.mbox small { display: block; font-size: 0.62rem; color: var(--muted); line-height: 1; min-height: 0.62rem; }
+.mbox.warn { background: var(--warn-bg); border-color: transparent; } .mbox.warn b { color: var(--warn); }
+.mbox.bad { background: var(--bad-bg); border-color: transparent; } .mbox.bad b { color: var(--bad); }
+.mbox.ice { background: var(--ice-bg); border-color: transparent; } .mbox.ice b { color: var(--ice); }
+.mbox.na { border-style: dashed; background: transparent; opacity: 0.55; }
+.nacap { font-size: 0.78rem; color: var(--muted); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
 /* stage page */
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; }
 .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 .tile .v { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .tile .l { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.story { padding: 14px; display: grid; gap: 10px; }
+.story .eb { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.story p { margin: 0; font-size: 0.96rem; }
+.story .hlp { padding: 6px 8px; margin: 0 -8px; border-radius: 8px; }
+.story .hlp.speaking { background: var(--ok-bg); }
+.story .hlp b { color: var(--accent); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.linkbtn { background: none; border: 0; padding: 6px 0; color: var(--accent); font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; }
+.chev { display: inline-block; width: 9px; height: 9px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(45deg); margin-top: -3px; transition: transform 0.15s; }
+.chev.up { transform: rotate(-135deg); margin-top: 3px; }
+.ask { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.85rem; text-decoration: none; color: var(--peach-fg); background: var(--peach-bg); border: 1px solid var(--peach); border-radius: 10px; padding: 5px 12px 5px 6px; min-height: 36px; }
+.ask svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #map { height: 280px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); }
 .prof { padding: 12px 12px 8px; }
 .prof .ttl { display: flex; justify-content: space-between; gap: 8px; font-size: 0.8rem; color: var(--muted); }
@@ -82,25 +148,33 @@ a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visibl
 .leg { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.72rem; color: var(--muted); }
 .leg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 ol.stops { list-style: none; margin: 0; padding: 0; }
-.st { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 4px 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.st:last-child { border-bottom: 0; }
-.st.stay { background: var(--surface-2); }
+.st, .wst { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 4px 10px; padding: 12px 14px; border-top: 1px solid var(--line); }
+.st.stay, .wst.stay { background: var(--surface-2); }
+.st.first { border-top: 0; }
 .when { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); }
 .name { font-weight: 700; }
 .tag { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-left: 6px; }
 .note { margin: 4px 0 0; font-size: 0.88rem; }
 .lnk { color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
+.sechead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sechead h3 { font-size: 1.02rem; }
+.chk { display: flex; align-items: center; gap: 10px; padding: 8px 0; min-height: 44px; font-size: 0.95rem; }
+.chk input { width: 22px; height: 22px; accent-color: var(--accent); flex: none; }
+.chk input:checked + span { text-decoration: line-through; color: var(--muted); }
 /* weather */
-details.day { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-details.day > summary { list-style: none; cursor: pointer; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+details.day { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+details.day:not([open]) { box-shadow: 0 4px 0 -1px var(--surface), 0 5px 0 -1px var(--line), 0 9px 0 -3px var(--surface), 0 10px 0 -3px var(--line); margin-bottom: 8px; }
+details.day > summary { list-style: none; cursor: pointer; padding: 14px; display: flex; flex-direction: column; gap: 10px; border-radius: 12px; }
 details.day > summary::-webkit-details-marker { display: none; }
-.dh { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; align-items: baseline; }
-.dh h2 { font-size: 1.05rem; margin: 0; }
+details.day[open] > summary { border-bottom: 1px solid var(--line); border-radius: 12px 12px 0 0; }
+.dh { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; }
+.dh h2 { font-size: 1.05rem; }
 .dh .date { color: var(--muted); font-size: 0.85rem; }
-.ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 14px 12px; color: var(--muted); font-size: 0.85rem; }
+.more { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--accent); font-weight: 700; font-size: 0.85rem; padding-top: 2px; }
+details.day[open] .more .o, details.day:not([open]) .more .c { display: none; }
+details.day.done > summary { padding: 10px 14px; flex-direction: row; align-items: center; gap: 10px; color: var(--muted); }
+.ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px 4px; color: var(--muted); font-size: 0.85rem; }
 .ctl input[type=time] { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 36px; }
-.wst { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 4px 10px; padding: 12px 14px; border-top: 1px solid var(--line); }
-.wst.stay { background: var(--surface-2); }
 .m { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-variant-numeric: tabular-nums; font-size: 0.88rem; }
 .m span { white-space: nowrap; }
 .m .k { color: var(--muted); }
@@ -109,31 +183,57 @@ details.day > summary::-webkit-details-marker { display: none; }
 .cold { color: var(--ice); font-weight: 700; }
 .sky { color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
 .fl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-/* facts */
-.fact { padding: 14px; display: grid; gap: 8px; }
-.fact h3 { margin: 0; font-size: 1.02rem; }
+.ex { display: grid; gap: 0; }
+.ex div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.ex div:first-child { border-top: 0; }
+.ex .v { font-weight: 800; font-variant-numeric: tabular-nums; }
+details.help summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+details.help ul { margin: 8px 0 0; padding-left: 18px; font-size: 0.88rem; }
+/* facts and places */
+.place { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 4px 12px; padding: 12px; }
+.place .thumb { width: 84px; height: 84px; }
+.place h3 { font-size: 1.02rem; }
+.place .pb { display: grid; gap: 8px; min-width: 0; }
 .dyk { background: var(--ok-bg); border-radius: 8px; padding: 8px 10px; font-size: 0.9rem; }
 .dyk b { text-transform: uppercase; font-size: 0.7rem; letter-spacing: 0.06em; display: block; color: var(--ok); }
 .hist { border-left: 3px solid var(--accent); padding: 2px 0 2px 10px; font-size: 0.9rem; }
 .era { display: inline-block; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; background: var(--ice-bg); color: var(--ice); border-radius: 4px; padding: 1px 6px; margin-right: 6px; }
 .book { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
-.tl { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 4px 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.tl:last-child { border-bottom: 0; }
-.tl .y { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent); }
-.tl .w { font-size: 0.78rem; color: var(--muted); }
 footer { color: var(--muted); font-size: 0.78rem; display: flex; flex-direction: column; gap: 6px; }
+.appi { flex: none; width: 24px; height: 24px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; }
+.appi svg { width: 14px; height: 14px; fill: #fff; }
+.appi.claude { background: var(--peach); }
+.appi.gmaps { background: var(--maps); }
+.btn.maps { background: var(--maps-bg); border-color: var(--maps); color: var(--maps-fg); }
+.wxb { display: grid; gap: 8px; cursor: pointer; }
+.wxh { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.88rem; }
+.wxh .wl { margin-left: auto; color: var(--accent); font-size: 0.8rem; }
+.wi { display: inline-flex; gap: 4px; color: var(--accent); }
+.wi svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mini { font-size: 0.8rem; font-weight: 700; margin-left: 8px; white-space: nowrap; }
+details.day { scroll-margin-top: 120px; }
+a.leg-h { text-decoration: none; color: var(--fg); }
+a.leg-h h2::after { content: " \203A"; color: var(--accent); }
+.pl.lk { background: none; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); cursor: pointer; padding: 6px 12px; min-height: 36px; }
+.pl.lk[aria-pressed=true] { background: var(--accent); color: #fff; }
+.pill.ov { border-style: dashed; border-color: var(--accent); color: var(--accent); }
+.pill.ov[aria-pressed=true] { color: #fff; border-style: solid; }
+.ks { font-size: 0.88rem; padding: 6px 0; border-top: 1px solid var(--line); }
+.ks:first-of-type { border-top: 0; }
+@media (max-width: 420px) { .mbox b { font-size: 0.95rem; } .place { grid-template-columns: 64px minmax(0, 1fr); } .place .thumb { width: 64px; height: 64px; } }
+@media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
 </style>
 </head>
 <body>
 <div class="top"><div class="topin">
-  <div class="brand"><h1>Lisbon trip</h1><div class="cnt" id="count"></div></div>
+  <div class="brand"><h1>Lisbon trip</h1><div class="r"><span class="cnt" id="count"></span><button class="unit" id="unit" type="button" data-act="unit" aria-label="Switch between kilometres and miles"></button></div></div>
   <div class="tabs" role="tablist" id="tabs"></div>
 </div></div>
 <div class="wrap">
   <div id="view"></div>
   <footer>
-    <div>Route and times: OpenStreetMap routing (OSRM), car speeds scaled up by about 12% for a camper. Climb and height: Open-Meteo elevation (about 90 m resolution), so small hills are smoothed. Weather: Open-Meteo, hourly, 16 days ahead.</div>
-    <div>Facts are written from general knowledge for fun and for the kids. Check anything you plan to rely on, such as opening hours, dog rules and parking.</div>
+    <div>Route: OpenStreetMap routing (OSRM) from start to finish only, with car speeds scaled up by about 12% for a camper. It is an approximation and not live traffic. Use Open in Google Maps for traffic. Climb: Open-Meteo elevation (about 90 m resolution), so small hills are smoothed. Weather: Open-Meteo, hourly, 16 days ahead.</div>
+    <div>Facts are written from general knowledge for fun and for the kids. Check anything you plan to rely on, such as opening hours, dog rules and parking. Place photos come from Wikipedia and Wikimedia Commons.</div>
   </footer>
 </div>
 
@@ -143,131 +243,242 @@ footer { color: var(--muted); font-size: 0.78rem; display: flex; flex-direction:
   "use strict";
 
   // ---------- Trip data (edit here) ----------
-  // h = planned local arrival hour if you leave at 09:00
-  var DAYS = [
-    { date: "2026-12-19", from: "Houten", to: "Chambord", stops: [
-      { n: "Houten", lat: 52.03, lon: 5.17, h: 9, role: "start", note: "Home. Leave around 09:00." },
-      { n: "Brussels", lat: 50.85, lon: 4.35, h: 11 },
-      { n: "Arras", lat: 50.29, lon: 2.78, h: 13 },
-      { n: "Etampes", lat: 48.43, lon: 2.16, h: 15, note: "Leg stretch for people and dogs." },
-      { n: "Chambord", lat: 47.62, lon: 1.52, h: 17, role: "stay", note: "Overnight: Parking P2, about 12 to 15 euro per 24 hours (confirm on arrival). Backup: the Tour-en-Sologne aire." }
-    ]},
-    { date: "2026-12-20", from: "Chambord", to: "Zarautz", stops: [
-      { n: "Chambord", lat: 47.62, lon: 1.52, h: 9, role: "start", note: "Dogs: not checked for the chateau itself, the grounds are good for a morning walk." },
-      { n: "Poitiers", lat: 46.58, lon: 0.34, h: 11 },
-      { n: "Bordeaux", lat: 44.84, lon: -0.58, h: 14 },
-      { n: "Bayonne", lat: 43.49, lon: -1.47, h: 16 },
-      { n: "Zarautz", lat: 43.28, lon: -2.17, h: 17, role: "stay", note: "Gran Camping Zarautz (booked and confirmed)." }
-    ]},
-    { date: "2026-12-21", from: "Zarautz", to: "Merida", stops: [
-      { n: "Zarautz", lat: 43.28, lon: -2.17, h: 9, role: "start" },
-      { n: "Burgos", lat: 42.34, lon: -3.70, h: 12, note: "High plateau, so colder than the coast." },
-      { n: "Valladolid", lat: 41.65, lon: -4.72, h: 14 },
-      { n: "Salamanca", lat: 40.97, lon: -5.66, h: 15 },
-      { n: "Bejar", lat: 40.39, lon: -5.77, h: 16, note: "Mountain town, snow possible in winter." },
-      { n: "Caceres", lat: 39.47, lon: -6.37, h: 17, note: "Medieval walled old town, UNESCO." },
-      { n: "Merida", lat: 38.92, lon: -6.34, h: 18, role: "stay", note: "Camping-Car Park aire, about 12 euro per 24 hours. Dogs: not confirmed on its page, Park4Night says pets are allowed (confirm). The Roman theatre, amphitheatre and circus are about 2 km away." }
-    ]},
-    { date: "2026-12-22", from: "Merida", to: "Almada", stops: [
-      { n: "Merida", lat: 38.92, lon: -6.34, h: 9, role: "start" },
-      { n: "Elvas", lat: 38.88, lon: -7.16, h: 10 },
-      { n: "Evora", lat: 38.57, lon: -7.91, h: 11 },
-      { n: "Almada", lat: 38.68, lon: -9.16, h: 13, role: "stay", note: "Airbnb for 8 nights. Parking: check the zone first. Blue zone about 0.55 euro per day or 2.15 per week, green zone about 3.30 per day or 13.10 per week (WeMob, EasyPark). Van height and fit not checked." }
-    ]},
-    { date: "2026-12-30", from: "Almada", to: "Salamanca", stops: [
-      { n: "Almada", lat: 38.68, lon: -9.16, h: 9, role: "start" },
-      { n: "Evora", lat: 38.57, lon: -7.91, h: 10 },
-      { n: "Merida", lat: 38.92, lon: -6.34, h: 12, note: "Good place for lunch and a dog walk by the Roman bridge." },
-      { n: "Caceres", lat: 39.47, lon: -6.37, h: 13 },
-      { n: "Salamanca", lat: 40.97, lon: -5.66, h: 16, role: "stay", note: "Campsite booked and confirmed for 30 to 31 Dec." }
-    ]},
-    { date: "2026-12-31", from: "Salamanca", to: "Zarautz", stops: [
-      { n: "Salamanca", lat: 40.97, lon: -5.66, h: 9, role: "start", note: "Plaza Mayor is a good morning stop." },
-      { n: "Valladolid", lat: 41.65, lon: -4.72, h: 10 },
-      { n: "Burgos", lat: 42.34, lon: -3.70, h: 12 },
-      { n: "Vitoria-Gasteiz", lat: 42.85, lon: -2.67, h: 13, note: "Capital of the Basque Country." },
-      { n: "Zarautz", lat: 43.28, lon: -2.17, h: 15, role: "stay", note: "Gran Camping Zarautz (booked and confirmed). New Year's Eve." }
-    ]},
-    { date: "2027-01-01", from: "Zarautz", to: "Tour-en-Sologne", stops: [
-      { n: "Zarautz", lat: 43.28, lon: -2.17, h: 9, role: "start" },
-      { n: "Bordeaux", lat: 44.84, lon: -0.58, h: 12 },
-      { n: "Poitiers", lat: 46.58, lon: 0.34, h: 15 },
-      { n: "Tour-en-Sologne", lat: 47.52, lon: 1.46, h: 17, role: "stay", note: "Aire near Chambord and Cheverny (confirm services)." }
-    ]},
-    { date: "2027-01-02", from: "Tour-en-Sologne", to: "Houten", stops: [
-      { n: "Tour-en-Sologne", lat: 47.52, lon: 1.46, h: 9, role: "start" },
-      { n: "Etampes", lat: 48.43, lon: 2.16, h: 11 },
-      { n: "Arras", lat: 50.29, lon: 2.78, h: 13 },
-      { n: "Brussels", lat: 50.85, lon: 4.35, h: 15 },
-      { n: "Houten", lat: 52.03, lon: 5.17, h: 16, role: "stay", note: "Home." }
-    ]}
-  ];
-
-  // Did you know and military history, by place name. y = year for the timeline (negative = BC).
-  var FACTS = {
-    "Houten": { dyk: "Around here people used to flood fields on purpose to stop armies. It was called the Dutch Water Line.",
-      hist: [{ y: 1815, era: "Water Line", t: "The New Dutch Water Line was a chain of forts and floodable fields, built from 1815. Fort bij Vechten, near Houten, is part of it." }] },
-    "Brussels": { dyk: "The Atomium is a model of an iron crystal, made 165 billion times bigger.",
-      hist: [{ y: 1815, era: "Napoleonic", t: "Waterloo is about 15 km south of Brussels. Wellington and Blucher beat Napoleon there on 18 June 1815." },
-             { y: 1944, era: "WWII", t: "Brussels was freed on 3 September 1944 by the British Guards Armoured Division." }] },
-    "Arras": { dyk: "There are tunnels under the town. They began as chalk quarries and were joined up by tunnellers.",
-      hist: [{ y: 1917, era: "WWI", t: "Before the Battle of Arras in April 1917, thousands of soldiers waited underground in the quarry tunnels, then came out together at dawn.",
-        book: "Nathan Hale's Hazardous Tales: Treaties, Trenches, Mud, and Blood is about this war." }] },
-    "Etampes": { dyk: "A ruined 12th century tower, the Tour de Guinette, stands on a hill above the town." },
-    "Chambord": { dyk: "The famous staircase has two spirals, so two people can climb without meeting. The park is ringed by a 32 km wall.",
-      hist: [{ y: 1939, era: "WWII", t: "From 1939 the Louvre hid its treasures from the war in country castles. The Mona Lisa spent time at Chambord." }] },
-    "Poitiers": { dyk: "Futuroscope, a film and technology park, is just north of town.",
-      hist: [{ y: 1356, era: "Hundred Years' War", t: "In 1356 the Black Prince's English army beat a bigger French army near Poitiers and captured the French king, John II." }] },
-    "Bordeaux": { dyk: "The Miroir d'eau is a huge shallow reflecting pool that sometimes fills with mist.",
-      hist: [{ y: 1940, era: "WWII", t: "In June 1940 the French government fled to Bordeaux. The Germans later built a giant submarine base there. The concrete pens are still standing." }] },
-    "Bayonne": { dyk: "Bayonne is famous for chocolate and ham. The word bayonet is said to come from the town.",
-      hist: [{ y: 1814, era: "Peninsular War", t: "Wellington's army besieged Bayonne in the spring of 1814, in the last fighting before Napoleon gave up the throne." }] },
-    "Zarautz": { dyk: "Zarautz has one of the longest beaches in the Basque Country and is a surf town. The local white wine, txakoli, is poured from a great height.",
-      hist: [{ y: 1937, era: "Spanish Civil War", t: "Guernica, about 70 km west, was bombed on 26 April 1937. Picasso painted his huge picture Guernica about it." }] },
-    "Burgos": { dyk: "The cathedral is a UNESCO site and holds the tomb of El Cid, a legendary knight.",
-      hist: [{ y: 1937, era: "Spanish Civil War", t: "From 1937 General Franco's government sat in Burgos." }] },
-    "Valladolid": { dyk: "Christopher Columbus died here in 1506." },
-    "Salamanca": { dyk: "Look for the little frog carved on the old university front. Finding it is said to bring luck.",
-      hist: [{ y: 1812, era: "Peninsular War", t: "Wellington beat the French at the Battle of Salamanca on 22 July 1812." },
-             { y: 1936, era: "Spanish Civil War", t: "In 1936 Franco set up his headquarters in Salamanca, in the Bishop's Palace." }] },
-    "Bejar": { dyk: "Bejar was a wool town and was nicknamed the Manchester of Castile." },
-    "Caceres": { dyk: "The old town is a UNESCO site, and storks nest on many of the towers." },
-    "Merida": { dyk: "Gladiators fought in the Roman amphitheatre about 2,000 years ago. The Roman bridge over the Guadiana is about 800 m long.",
-      hist: [{ y: -25, era: "Roman", t: "Emerita Augusta was founded in 25 BC for retired legion soldiers. 'Emerita' is where the word emeritus comes from." }] },
-    "Elvas": { dyk: "Elvas is a star-shaped fortress town on the Spanish border, with UNESCO status.",
-      hist: [{ y: 1659, era: "Restoration War", t: "In January 1659 Portugal beat a Spanish army that was besieging Elvas." },
-             { y: 1812, era: "Peninsular War", t: "Wellington used Elvas as a base before he attacked the Spanish fortress of Badajoz in 1812." }] },
-    "Evora": { dyk: "The Chapel of Bones is decorated with human bones.",
-      hist: [{ y: 1165, era: "Medieval", t: "In 1165 the Portuguese knight Geraldo 'the Fearless' captured Evora from the Moors." }] },
-    "Almada": { dyk: "The Cristo Rei statue looks across the Tagus to Lisbon. It was built in 1959, partly as thanks that Portugal stayed out of WWII.",
-      hist: [{ y: 1810, era: "Peninsular War", t: "North of Lisbon, Wellington's secret forts, the Lines of Torres Vedras, stopped Napoleon's army in 1810." },
-             { y: 1974, era: "Modern", t: "In 1974 soldiers ended a dictatorship almost without shooting. People put carnations in the gun barrels, so it is called the Carnation Revolution." }] },
-    "Vitoria-Gasteiz": { dyk: "Vitoria-Gasteiz is the capital of the Basque Country and is known for its green belt around the city.",
-      hist: [{ y: 1813, era: "Peninsular War", t: "At the Battle of Vitoria in June 1813, Wellington's army broke the French army and drove it out of Spain." }] },
-    "Tour-en-Sologne": { dyk: "Cheverny castle, nearby, is said to have inspired Captain Haddock's home in Tintin, Marlinspike Hall." }
+  // {15km} in any text turns into kilometres or miles depending on the km/mi button.
+  var PLACES = {
+    "Houten": { lat: 52.03, lon: 5.17, icon: "home", wiki: "Houten",
+      dyk: "Houten is built for bikes: cars stay on the ring road and cyclists get the best routes. Long ago people around here flooded fields on purpose to stop armies. It was called the Dutch Water Line.",
+      hist: [{ era: "Water Line", t: "The New Dutch Water Line was a chain of forts and floodable fields, built from 1815. Fort bij Vechten, near Houten, is part of it." }] },
+    "Brussels": { lat: 50.85, lon: 4.35, icon: "atom", wiki: "Atomium",
+      dyk: "The Atomium was built for the 1958 World's Fair. It is a model of an iron crystal, made 165 billion times bigger.",
+      hist: [{ era: "Napoleonic", t: "Waterloo is about {15km} south of Brussels. Wellington and Blücher beat Napoleon there on 18 June 1815." },
+             { era: "WWII", t: "Brussels was freed on 3 September 1944 by the British Guards Armoured Division." }] },
+    "Arras": { lat: 50.29, lon: 2.78, icon: "shield", wiki: "Arras",
+      dyk: "There are tunnels under the town. They began as chalk quarries, and New Zealand tunnellers joined them up, so the tunnels have New Zealand names like Wellington.",
+      hist: [{ era: "WWI", t: "Before the Battle of Arras in April 1917, thousands of soldiers waited underground in the quarry tunnels, then came out together at dawn.", book: "Nathan Hale's Hazardous Tales: Treaties, Trenches, Mud, and Blood is about this war." }] },
+    "Étampes": { lat: 48.43, lon: 2.16, icon: "castle", wiki: "Étampes",
+      dyk: "A ruined 12th century tower, the Tour de Guinette, stands on a hill above the town." },
+    "Orléans": { lat: 47.90, lon: 1.91, icon: "shield", wiki: "Orléans Cathedral",
+      dyk: "Orléans has a statue of Joan of Arc on horseback in its main square, and every spring the town celebrates the end of the siege.",
+      hist: [{ era: "Hundred Years' War", t: "In 1429 Joan of Arc, a teenager, led the French army that broke the English siege of Orléans. It was a turning point of the war." }] },
+    "Chambord": { lat: 47.62, lon: 1.52, icon: "castle", wiki: "Château de Chambord",
+      dyk: "The famous staircase has two spirals, so two people can climb without meeting. The castle has 426 rooms, and the park is ringed by a {32km} wall.",
+      hist: [{ era: "WWII", t: "From 1939 the Louvre hid its treasures from the war in country castles. The Mona Lisa spent time at Chambord." }] },
+    "Poitiers": { lat: 46.58, lon: 0.34, icon: "shield", wiki: "Notre-Dame-la-Grande, Poitiers",
+      dyk: "Futuroscope, a film and technology park, is just north of town.",
+      hist: [{ era: "Hundred Years' War", t: "In 1356 the Black Prince's English army beat a bigger French army near Poitiers and captured the French king, John II." }] },
+    "Bordeaux": { lat: 44.84, lon: -0.58, icon: "wine", wiki: "Miroir d'eau",
+      dyk: "The Miroir d'eau is a huge shallow reflecting pool that sometimes fills with mist. Bordeaux is often called the wine capital of the world.",
+      hist: [{ era: "WWII", t: "In June 1940 the French government fled to Bordeaux. The Germans later built a huge submarine base there, and the concrete pens are still standing." }] },
+    "Bayonne": { lat: 43.49, lon: -1.47, icon: "city", wiki: "Bayonne Cathedral",
+      dyk: "Bayonne is famous for chocolate and ham. The word bayonet is said to come from the town.",
+      hist: [{ era: "Peninsular War", t: "Wellington's army besieged Bayonne in 1814. The last battle of the Peninsular War was fought here, in April 1814." }] },
+    "Hendaye": { lat: 43.37, lon: -1.78, icon: "bridge", wiki: "Pheasant Island",
+      dyk: "In the river Bidasoa, at the border, is Pheasant Island. It belongs to France and Spain together and changes hands every six months.",
+      hist: [{ era: "17th century", t: "In 1659 France and Spain signed the Treaty of the Pyrenees on Pheasant Island, ending a long war between them." }] },
+    "Zarautz": { lat: 43.28, lon: -2.17, icon: "wave", wiki: "Zarautz",
+      dyk: "Zarautz has a beach about {2.5km} long and is a popular surf town. The local white wine, txakoli, is poured from a great height.",
+      hist: [{ era: "Age of discovery", t: "Juan Sebastián Elcano, born in nearby Getaria, finished the first voyage around the world in 1522, after Magellan was killed on the way." },
+             { era: "Spanish Civil War", t: "Guernica, about {40km} west, was bombed on 26 April 1937. Picasso painted his huge picture Guernica about it." }] },
+    "Burgos": { lat: 42.34, lon: -3.70, icon: "church", wiki: "Burgos Cathedral",
+      dyk: "The cathedral is a UNESCO site and holds the tomb of El Cid. Inside, a clock figure called Papamoscas, the fly-catcher, opens its mouth when the hour strikes.",
+      hist: [{ era: "Medieval", t: "El Cid was a real knight, Rodrigo Díaz, who fought for and against both Christian and Moorish rulers in the 1000s." },
+             { era: "Spanish Civil War", t: "During the Spanish Civil War (1936 to 1939), Burgos was the capital of Franco's side." }] },
+    "Valladolid": { lat: 41.65, lon: -4.72, icon: "city", wiki: "Valladolid",
+      dyk: "Christopher Columbus died here in 1506." },
+    "Salamanca": { lat: 40.97, lon: -5.66, icon: "church", wiki: "Plaza Mayor, Salamanca",
+      dyk: "The university was founded in 1218 and is one of the oldest in Europe. Look for the little frog carved on its front. Finding it is said to bring luck.",
+      hist: [{ era: "Peninsular War", t: "Wellington beat the French at the Battle of Salamanca on 22 July 1812." },
+             { era: "Spanish Civil War", t: "In 1936 Franco set up his headquarters in Salamanca, in the Bishop's Palace." }] },
+    "Béjar": { lat: 40.39, lon: -5.77, icon: "mountain", wiki: "Béjar",
+      dyk: "Béjar was a wool town and was nicknamed the Manchester of Castile." },
+    "Cáceres": { lat: 39.47, lon: -6.37, icon: "castle", wiki: "Cáceres, Spain",
+      dyk: "The old town is a walled medieval UNESCO site, and storks nest on many of the towers.",
+      hist: [{ era: "Age of discovery", t: "Many conquistadors came from Extremadura, the region around Cáceres. Hernán Cortés and Francisco Pizarro led the expeditions that toppled the Aztec and Inca empires." }] },
+    "Mérida": { lat: 38.92, lon: -6.34, icon: "roman", wiki: "Mérida, Spain",
+      dyk: "Gladiators fought in the Roman amphitheatre about 2,000 years ago. The Roman bridge over the Guadiana river is about 800 metres long.",
+      hist: [{ era: "Roman", t: "Emerita Augusta was founded in 25 BC for retired legion soldiers, and became the capital of the Roman province of Lusitania. Emerita is where the word emeritus comes from." }] },
+    "Elvas": { lat: 38.88, lon: -7.16, icon: "shield", wiki: "Elvas",
+      dyk: "Elvas is a star-shaped fortress town on the Spanish border, with UNESCO status.",
+      hist: [{ era: "Restoration War", t: "In January 1659 Portugal beat a Spanish army that was besieging Elvas." },
+             { era: "Peninsular War", t: "Wellington used Elvas as a base before he attacked the Spanish fortress of Badajoz in 1812." }] },
+    "Évora": { lat: 38.57, lon: -7.91, icon: "skull", wiki: "Évora",
+      dyk: "The Chapel of Bones is decorated with human bones. Évora also has a Roman temple almost 2,000 years old.",
+      hist: [{ era: "Medieval", t: "In 1165 the Portuguese knight Geraldo the Fearless captured Évora from the Moors." }] },
+    "Almada": { lat: 38.68, lon: -9.16, icon: "cross", wiki: "Sanctuary of Christ the King",
+      dyk: "The Cristo Rei statue looks across the Tagus to Lisbon. It was built in 1959, partly as thanks that Portugal stayed out of WWII.",
+      hist: [{ era: "Peninsular War", t: "North of Lisbon, Wellington's secret forts, the Lines of Torres Vedras, stopped Napoleon's army in 1810." },
+             { era: "Modern", t: "In 1974 soldiers ended a dictatorship almost without shooting. People put carnations in the gun barrels, so it is called the Carnation Revolution." }] },
+    "Vitoria-Gasteiz": { lat: 42.85, lon: -2.67, icon: "city", wiki: "Vitoria-Gasteiz",
+      dyk: "Vitoria-Gasteiz is the capital of the Basque Country and has a green belt of parks around the city. The Basque language, Euskara, is not related to any other known language.",
+      hist: [{ era: "Peninsular War", t: "At the Battle of Vitoria in June 1813, Wellington's army broke the French army and drove it out of Spain." }] },
+    "Tour-en-Sologne": { lat: 47.52, lon: 1.46, icon: "castle", wiki: "Château de Cheverny",
+      dyk: "Cheverny castle, nearby, is said to have inspired Captain Haddock's home in Tintin, Marlinspike Hall." }
   };
 
+  // via = the noteworthy places (map dots, not routed). wx = where weather is checked, with a fallback arrival hour for a 09:00 start.
+  // anchors = optional waypoints that force the drawn route.
+  var DAYS = [
+    { date: "2026-12-19", leg: "out", from: "Houten", to: "Chambord", est: 670,
+      via: ["Brussels", "Arras", "Orléans"],
+      wx: [["Houten", 9], ["Brussels", 11], ["Arras", 13], ["Étampes", 15], ["Chambord", 17]],
+      startNote: "Home. Leave around 09:00.",
+      endNote: "Overnight: Parking P2, about 12 to 15 euro per 24 hours (confirm on arrival). Backup: the Tour-en-Sologne aire.",
+      story: { lead: "Houten, the cycling town where bikes get the best roads, among the old forts of the Dutch Water Line", finish: "Chambord, where King Francis I built the biggest chateau of the Loire valley",
+        hl: [
+          { p: "Brussels", t: "The Atomium was built for the 1958 World's Fair and is an iron crystal blown up 165 billion times. Waterloo, where Wellington and Blücher beat Napoleon in 1815, is about {15km} to the south." },
+          { p: "Arras", t: "This one is for the history fans. Under the town are chalk quarry tunnels where thousands of British soldiers waited before the Battle of Arras in April 1917, then climbed out together at dawn. It is the world of Nathan Hale's Treaties, Trenches, Mud, and Blood." },
+          { p: "Orléans", t: "On the Loire. In 1429 a teenage Joan of Arc led the French army that broke the English siege here, a turning point of the Hundred Years' War." },
+          { p: "Chambord", t: "The castle has 426 rooms and a double spiral staircase where two people can climb without meeting. A wall {32km} long surrounds the park, and the Mona Lisa spent part of the Second World War hidden in the Loire valley." }
+        ],
+        spot: ["Welcome to Belgium sign", "Welcome to France sign", "A wind turbine field", "A motorway toll booth (péage)", "A castle or church spire on a hill"] } },
+    { date: "2026-12-20", leg: "out", from: "Chambord", to: "Zarautz", est: 690,
+      via: ["Poitiers", "Bordeaux", "Bayonne", "Hendaye"],
+      wx: [["Chambord", 9], ["Poitiers", 11], ["Bordeaux", 14], ["Bayonne", 16], ["Zarautz", 17]],
+      startNote: "Dogs: not checked for the chateau itself, the grounds are good for a morning walk.",
+      endNote: "Gran Camping Zarautz (booked and confirmed).",
+      story: { lead: "Chambord, whose roof is a skyline of towers and chimneys", finish: "Zarautz on the Basque coast, a surf town with a beach about {2.5km} long",
+        hl: [
+          { p: "Poitiers", t: "Next to Futuroscope, a park of film and technology. In 1356 the Black Prince's English army beat a bigger French army nearby and captured the French king, John II." },
+          { p: "Bordeaux", t: "Often called the wine capital of the world. Its Miroir d'eau, a giant shallow mirror pool, sometimes fills with mist. In the Second World War the Germans built a vast submarine base here, and the concrete pens are still standing." },
+          { label: "The Landes", t: "South of Bordeaux the road runs through the Landes, one of the largest planted forests in Europe. It was planted in the 1800s on empty, marshy sand." },
+          { p: "Bayonne", t: "Known for chocolate and ham, and the word bayonet is said to come from the town. Wellington's army besieged it in 1814, and the last battle of the Peninsular War was fought here." },
+          { p: "Hendaye", t: "At the border, in the river, is Pheasant Island. It belongs to France and Spain together and changes hands every six months. France and Spain signed a peace treaty there in 1659." },
+          { p: "Zarautz", t: "A popular surf beach. Next door in Getaria was born Juan Sebastián Elcano, who finished the first voyage around the world in 1522 after Magellan was killed. Guernica, bombed in 1937, is about {40km} to the west." }
+        ],
+        spot: ["Pine trees in rows, as far as you can see", "Bare vineyards near Bordeaux", "The Pyrenees on the horizon, if the sky is clear", "A sign in two languages, Spanish and Basque", "Surfers in wetsuits"] } },
+    { date: "2026-12-21", leg: "out", from: "Zarautz", to: "Mérida", est: 720,
+      via: ["Burgos", "Valladolid", "Salamanca", "Béjar", "Cáceres"],
+      vnotes: { "Burgos": "High plateau, so colder than the coast.", "Béjar": "Mountain town, snow possible in winter." },
+      wx: [["Zarautz", 9], ["Burgos", 12], ["Valladolid", 14], ["Salamanca", 15], ["Béjar", 16], ["Cáceres", 17], ["Mérida", 18]],
+      endNote: "Camping-Car Park aire, about 12 euro per 24 hours. Dogs: not confirmed on its page, Park4Night says pets are allowed (confirm). The Roman theatre, amphitheatre and circus are about 2 km away.",
+      story: { lead: "Zarautz and its long surf beach", finish: "Mérida, the Roman capital of Extremadura, where a 2,000 year old theatre and amphitheatre still stand",
+        hl: [
+          { p: "Burgos", t: "On the cold high plateau. The huge cathedral is a UNESCO site and holds the tomb of El Cid, the legendary knight. Inside, a clock figure called Papamoscas, the fly-catcher, opens its mouth when the hour strikes." },
+          { p: "Valladolid", t: "This is where Christopher Columbus died, in 1506." },
+          { p: "Salamanca", t: "Home to one of the oldest universities in Europe. Look for the little frog carved on its front, said to bring luck to whoever finds it. Wellington beat the French here on 22 July 1812, and in 1936 General Franco set up his headquarters in the city." },
+          { p: "Béjar", t: "Once a wool town nicknamed the Manchester of Castile. The road climbs over hills here, so watch for snow or ice in winter." },
+          { p: "Cáceres", t: "A walled medieval old town, another UNESCO site, with storks nesting on many of the towers. Extremadura, the region around it, produced conquistadors such as Hernán Cortés and Francisco Pizarro." },
+          { p: "Mérida", t: "Founded in 25 BC as Emerita Augusta, a home for retired Roman legion soldiers, it became the capital of the Roman province of Lusitania. The theatre and amphitheatre are about 2,000 years old, and the Roman bridge over the Guadiana river is around 800 metres long." }
+        ],
+        spot: ["A big black bull silhouette on a hill (the Osborne bull)", "A stork's nest on a tower or pylon", "A cathedral spire at Burgos or Salamanca", "Snow on the mountains near Béjar", "Cork oaks and olive groves"] } },
+    { date: "2026-12-22", leg: "out", from: "Mérida", to: "Almada", est: 295,
+      via: ["Elvas", "Évora"],
+      wx: [["Mérida", 9], ["Elvas", 10], ["Évora", 11], ["Almada", 13]],
+      endNote: "Airbnb for 8 nights. Parking: check the zone first. Blue zone about 0.55 euro per day or 2.15 per week, green zone about 3.30 per day or 13.10 per week (WeMob, EasyPark). Van height and fit not checked.",
+      story: { lead: "Mérida, a Roman city that is still full of Roman buildings", finish: "Almada, across the Tagus from Lisbon, under the arms of the Cristo Rei statue",
+        hl: [
+          { p: "Elvas", t: "A star-shaped fortress town on the Portuguese side of the border, and a UNESCO site. In January 1659 Portugal beat a Spanish army that was besieging it, and in 1812 Wellington used it as a base before he attacked the Spanish fortress of Badajoz." },
+          { label: "The Alentejo", t: "This is cork country. Portugal makes about half of the world's cork. The cork oaks are stripped about every nine years, and a number is painted on the bark to show the year." },
+          { p: "Évora", t: "A Roman temple almost 2,000 years old, and the Chapel of Bones, decorated with human bones. In 1165 a Portuguese knight called Geraldo the Fearless captured the town from the Moors." },
+          { p: "Almada", t: "The Cristo Rei statue, built in 1959, looks across the Tagus to Lisbon. It was built partly as thanks that Portugal stayed out of the Second World War. The big red bridge is the 25 de Abril bridge, named after the Carnation Revolution of 1974, when soldiers ended a dictatorship and people put carnations in the gun barrels." }
+        ],
+        spot: ["The border from Spain to Portugal, with no checkpoint", "A cork oak with a painted number", "A hilltop castle or fortress", "The Cristo Rei statue", "The big red bridge over the Tagus"] } },
+    { date: "2026-12-30", leg: "ret", from: "Almada", to: "Salamanca", est: 570, anchors: ["Mérida"],
+      via: ["Évora", "Mérida", "Cáceres", "Béjar"],
+      vnotes: { "Mérida": "Good place for lunch and a dog walk by the Roman bridge.", "Béjar": "Mountain town, snow possible in winter." },
+      wx: [["Almada", 9], ["Évora", 10], ["Mérida", 12], ["Cáceres", 13], ["Salamanca", 16]],
+      endNote: "Campsite booked and confirmed for 30 to 31 Dec.",
+      story: { lead: "Almada and the Cristo Rei statue", finish: "Salamanca, the golden university city",
+        hl: [
+          { p: "Évora", t: "Look for the Roman temple near the cathedral, and think about the Chapel of Bones." },
+          { p: "Mérida", t: "The natural lunch and dog walk stop, with the Roman bridge across the Guadiana river. The theatre was built about 2,000 years ago, and it is still used." },
+          { p: "Cáceres", t: "Storks on the towers and a walled medieval town. Extremadura sent many conquistadors to the Americas." },
+          { p: "Béjar", t: "The last climb of the day. The road goes over hills here, and snow and ice are possible in winter, so check the climb profile below." },
+          { p: "Salamanca", t: "The university was founded in 1218, and the Plaza Mayor, a baroque square, glows gold at night. Wellington beat the French here in 1812." }
+        ],
+        spot: ["The Roman bridge at Mérida", "Storks", "Snow on the hills near Béjar", "The little frog on Salamanca's university"] } },
+    { date: "2026-12-31", leg: "ret", from: "Salamanca", to: "Zarautz", est: 450,
+      via: ["Valladolid", "Burgos", "Vitoria-Gasteiz"],
+      wx: [["Salamanca", 9], ["Valladolid", 10], ["Burgos", 12], ["Vitoria-Gasteiz", 13], ["Zarautz", 15]],
+      startNote: "Plaza Mayor is a good morning stop.",
+      endNote: "Gran Camping Zarautz (booked and confirmed). New Year's Eve.",
+      story: { lead: "Salamanca, the golden city of students and frogs", finish: "Zarautz, for New Year's Eve beside the Atlantic",
+        hl: [
+          { p: "Valladolid", t: "Where Christopher Columbus died, in 1506." },
+          { p: "Burgos", t: "The plateau here is about 850 metres above sea level, so watch for frost. Remember Papamoscas, the cathedral clock figure that opens its mouth on the hour." },
+          { p: "Vitoria-Gasteiz", t: "The capital of the Basque Country has a green belt of parks. At the Battle of Vitoria in June 1813, Wellington's army broke the French army and drove it out of Spain. The Basque language, Euskara, is not related to any other known language." },
+          { p: "Zarautz", t: "In Spain people eat twelve grapes at midnight on New Year's Eve, one for each bell stroke, to bring luck for twelve months. Grapes are sold everywhere that week, so buy a bag." }
+        ],
+        spot: ["Frost on the fields near Burgos", "A sign in Spanish and Basque", "Names with lots of x, z and k", "Twelve grapes ready for midnight"] } },
+    { date: "2027-01-01", leg: "ret", from: "Zarautz", to: "Tour-en-Sologne", est: 700,
+      via: ["Hendaye", "Bordeaux", "Poitiers"],
+      wx: [["Zarautz", 9], ["Bordeaux", 12], ["Poitiers", 15], ["Tour-en-Sologne", 17]],
+      endNote: "Aire near Chambord and Cheverny (confirm services).",
+      story: { lead: "Zarautz on New Year's Day", finish: "Tour-en-Sologne, a short hop from Chambord and Cheverny",
+        hl: [
+          { p: "Hendaye", t: "Back into France. In the river is Pheasant Island, shared by France and Spain, which changes hands every six months." },
+          { p: "Bordeaux", t: "After the long pine forests of the Landes comes Bordeaux and its vineyards. It is New Year's Day, so expect many shops to be closed. Motorway services stay open." },
+          { p: "Poitiers", t: "Futuroscope, and the 1356 battle where the Black Prince's army captured the French king." },
+          { p: "Tour-en-Sologne", t: "Nearby Cheverny castle is said to have inspired Marlinspike Hall, the home of Captain Haddock in Tintin, and Chambord is a short drive away." }
+        ],
+        spot: ["Pheasant Island in the river at the border", "Rows of pine trees", "A vineyard", "A castle with Tintin vibes"] } },
+    { date: "2027-01-02", leg: "ret", from: "Tour-en-Sologne", to: "Houten", est: 690,
+      via: ["Orléans", "Arras", "Brussels"],
+      wx: [["Tour-en-Sologne", 9], ["Étampes", 11], ["Arras", 13], ["Brussels", 15], ["Houten", 16]],
+      endNote: "Home.",
+      story: { lead: "Tour-en-Sologne, a quiet corner of the Loire region", finish: "Houten, home",
+        hl: [
+          { p: "Orléans", t: "Joan of Arc's city. Every spring it celebrates the end of the siege of 1429." },
+          { p: "Arras", t: "The Grand Place has tall gabled houses in the Flemish style, rebuilt after they were destroyed in the First World War." },
+          { p: "Brussels", t: "Wellington and Blücher beat Napoleon at Waterloo, just south of Brussels, in 1815." },
+          { p: "Houten", t: "Home. Fort bij Vechten, near Houten, is one of the forts of the New Dutch Water Line." }
+        ],
+        spot: ["Welcome to Belgium sign", "Welcome to the Netherlands sign", "Flat fields and canals", "Home!"] } }
+  ];
+
   var VARS = "temperature_2m,precipitation_probability,precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m,weather_code";
-  var GUST_WARN = 55, GUST_BAD = 75, CAMPER = 1.12, BREAK_H = 0.33;
+  var GUST_WARN = 55, GUST_BAD = 75, CAMPER = 1.12, BREAK_H = 0.33, KM_MI = 0.621371;
   var CODE = { 0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Freezing fog", 51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle", 56: "Freezing drizzle", 57: "Freezing drizzle",
     61: "Light rain", 63: "Rain", 65: "Heavy rain", 66: "Freezing rain", 67: "Freezing rain", 71: "Light snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains", 80: "Showers", 81: "Showers", 82: "Heavy showers", 85: "Snow showers", 86: "Snow showers", 95: "Thunderstorm", 96: "Thunderstorm", 99: "Thunderstorm" };
   var ICE = [45, 48, 56, 57, 66, 67], SNOW = [71, 73, 75, 77, 85, 86];
-  var WX_KEY = "lisbonTripWx3", RT_KEY = "lisbonTripRoute1";
+  var WX_KEY = "lisbonTripWx4", RT_KEY = "lisbonTripRoute2", IMG_KEY = "lisbonTripImg2";
+  var LEGS = { out: "Outbound", ret: "Return" };
+  var ICONS = {
+    home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v11h14V10"/><path d="M10 21v-6h4v6"/>',
+    atom: '<circle cx="12" cy="12" r="2"/><circle cx="12" cy="4" r="1.6"/><circle cx="5" cy="16" r="1.6"/><circle cx="19" cy="16" r="1.6"/><path d="M12 6v4M6.5 15l4-2.5M17.5 15l-4-2.5"/>',
+    shield: '<path d="M12 3l8 3v6c0 4.5-3.4 7.6-8 9-4.6-1.4-8-4.5-8-9V6z"/>',
+    castle: '<path d="M4 21V8h3v2h2V8h6v2h2V8h3v13z"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/>',
+    church: '<path d="M12 2v4M10 4h4"/><path d="M9 21V11l3-3 3 3v10"/><path d="M3 21v-7l3-2v9M21 21v-7l-3-2v9"/>',
+    roman: '<path d="M3 21V11a9 9 0 0 1 18 0v10"/><path d="M8 21v-5a4 4 0 0 1 8 0v5"/><path d="M2 21h20"/>',
+    wine: '<path d="M8 3h8l-.6 6a3.4 3.4 0 0 1-6.8 0z"/><path d="M12 12.4V20M8 20h8"/>',
+    city: '<path d="M4 21V9h6v12M10 21V4h6v17M16 21V11h4v10"/>',
+    bridge: '<path d="M2 18h20"/><path d="M4 18c0-5 3.5-8 8-8s8 3 8 8"/><path d="M8 18v-6M12 18v-8M16 18v-6"/>',
+    wave: '<circle cx="17" cy="6" r="2.5"/><path d="M3 14c2 0 2-2 4.5-2S10 14 12 14s2-2 4.5-2S19 14 21 14"/><path d="M3 19c2 0 2-2 4.5-2S10 19 12 19s2-2 4.5-2S19 19 21 19"/>',
+    mountain: '<path d="M3 20l6-11 4 7 3-4 5 8z"/>',
+    skull: '<circle cx="12" cy="10" r="6.5"/><path d="M9 16.5V20h6v-3.5"/><path d="M9.5 10h.01M14.5 10h.01"/>',
+    cross: '<path d="M12 3v18M6 9h12"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
+    cloud: '<path d="M7 19a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 10a4.5 4.5 0 0 1 0 9z"/>',
+    rain: '<path d="M7 14a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 5a4.5 4.5 0 0 1 0 9z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',
+    snow: '<path d="M7 14a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 5a4.5 4.5 0 0 1 0 9z"/><path d="M8 18h.01M12 18h.01M16 18h.01M10 21h.01M14 21h.01"/>',
+    wind: '<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>'
+  };
+  var SVG_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var SVG_GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  var SVG_OUT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>';
 
   // ---------- helpers ----------
   var $ = function (id) { return document.getElementById(id); };
   function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function load(k) { try { var s = localStorage.getItem(k); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
-  function todayAms() { return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); }
-  function dayDiff(a, b) { return Math.round((new Date(b + "T12:00:00Z") - new Date(a + "T12:00:00Z")) / 86400000); }
-  function addDays(iso, n) { var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
-  function fmtDate(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }); }
+  var NOW = (function () {
+    var q = null; try { q = new URLSearchParams(location.search).get("now"); } catch (e) {}
+    if (q) { var d0 = new Date(q); if (!isNaN(d0.getTime())) return function () { return d0; }; }
+    return function () { return new Date(); };
+  })();
   function pad(n) { return (n < 10 ? "0" : "") + n; }
-  function fmtTime(h) { var t = Math.round(h * 4) / 4; var hh = ((Math.floor(t) % 24) + 24) % 24, mm = Math.round((t - Math.floor(t)) * 60); return pad(hh) + ":" + pad(mm); }
+  function isoOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function todayISO() { return isoOf(NOW()); }
+  function addDays(iso, n) { var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function dayDiff(a, b) { return Math.round((new Date(b + "T12:00:00Z") - new Date(a + "T12:00:00Z")) / 86400000); }
+  function fmtDate(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }); }
+  function fmtShort(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }); }
+  function fmtTime(h) { if (h == null || isNaN(h)) return "-"; var t = Math.round(h * 4) / 4; var hh = ((Math.floor(t) % 24) + 24) % 24, mm = Math.round((t - Math.floor(t)) * 60); return pad(hh) + ":" + pad(mm); }
   function fmtDur(h) { var m = Math.round(h * 60); return Math.floor(m / 60) + "h " + pad(m % 60); }
   function parseTime(s) { var m = /^(\d{1,2}):(\d{2})/.exec(s || ""); return m ? (+m[1] + m[2] / 60) : null; }
   function dep(day) { var v = load("dep-" + day.date); return typeof v === "number" ? v : 9; }
   function r0(x) { return x == null || isNaN(x) ? "-" : Math.round(x); }
+  function r1(x) { return Math.round(x * 10) / 10; }
   function nums(a, i, j) { var o = []; for (var k = Math.max(0, i); k <= Math.min(a.length - 1, j); k++) if (a[k] != null) o.push(a[k]); return o; }
   function mx(a) { return a.length ? Math.max.apply(null, a) : null; }
   function mn(a) { return a.length ? Math.min.apply(null, a) : null; }
@@ -277,25 +488,53 @@ footer { color: var(--muted); font-size: 0.78rem; display: flex; flex-direction:
     var x = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a[0] * t) * Math.cos(b[0] * t) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
     return 2 * R * Math.asin(Math.min(1, Math.sqrt(x)));
   }
-  function gmapsUrl(day) {
-    var s = day.stops, o = s[0], d = s[s.length - 1];
-    var way = s.slice(1, -1).map(function (x) { return x.lat + "," + x.lon; }).join("|");
-    return "https://www.google.com/maps/dir/?api=1&origin=" + o.lat + "," + o.lon + "&destination=" + d.lat + "," + d.lon + (way ? "&waypoints=" + way : "") + "&travelmode=driving";
+  var units = load("units") === "mi" ? "mi" : "km";
+  function dist(km) { return units === "mi" ? Math.round(km * KM_MI) : Math.round(km); }
+  function wind(kmh) { return kmh == null ? "-" : (units === "mi" ? Math.round(kmh * KM_MI) : Math.round(kmh)); }
+  function windU() { return units === "mi" ? "mph" : "km/h"; }
+  function distWords(km) { return units === "mi" ? dist(km) + " miles" : dist(km) + " kilometres"; }
+  function U(s) { return String(s).replace(/\{([\d.]+)km\}/g, function (_, n) { var v = parseFloat(n); return units === "mi" ? r1(v * KM_MI) + " miles" : n + " kilometres"; }); }
+  function icon(key) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[key] || ICONS.city) + "</svg>"; }
+  function listOf(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1]; }
+  function isToday(day) { return day.date === todayISO(); }
+  function google(day, fromHere) {
+    var o = PLACES[day.from], d = PLACES[day.to];
+    var way = (day.anchors || []).map(function (n) { return PLACES[n].lat + "," + PLACES[n].lon; }).join("|");
+    return "https://www.google.com/maps/dir/?api=1" + (fromHere ? "" : "&origin=" + o.lat + "," + o.lon) + "&destination=" + d.lat + "," + d.lon + (way ? "&waypoints=" + way : "") + "&travelmode=driving";
   }
+  function askUrl(prompt) { return "https://claude.ai/new?q=" + encodeURIComponent(prompt.slice(0, 1400)); }
+  var SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.7 5.6 3.4 8.3 10 10-6.6 1.7-9.3 4.4-10 10-.7-5.6-3.4-8.3-10-10 6.6-1.7 9.3-4.4 10-10z"/></svg>';
+  var PIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12zm0-9.2a2.8 2.8 0 1 0 0-5.6 2.8 2.8 0 0 0 0 5.6z"/></svg>';
+  function askLink(prompt, label) { return '<a class="ask" href="' + askUrl(prompt) + '" target="_blank" rel="noopener"><span class="appi claude">' + SPARK + "</span>" + (label || "Ask Claude for more") + "</a>"; }
+  function mapsBtn(url, label) { return '<a class="btn maps" href="' + url + '" target="_blank" rel="noopener"><span class="appi gmaps">' + PIN + "</span>" + label + "</a>"; }
+
+  // ---------- phase: before, during, after the trip ----------
+  function focusDate() { var n = NOW(), t = isoOf(n); return n.getHours() >= 21 ? addDays(t, 1) : t; }
+  function phase() {
+    var f = focusDate(), last = DAYS[DAYS.length - 1];
+    if (f < DAYS[0].date) return { kind: "pre", idx: 0 };
+    if (f > last.date) return { kind: "post", idx: DAYS.length - 1 };
+    var idx = DAYS.findIndex(function (d) { return d.date >= f; });
+    return { kind: "live", idx: idx, today: DAYS[idx].date === todayISO(), tomorrow: DAYS[idx].date === f && f !== todayISO(), rest: DAYS[idx].date !== f };
+  }
+  function isPast(i) { var p = phase(); return p.kind === "live" && i < p.idx; }
 
   // ---------- state ----------
-  var state = { tab: "overview", stage: 0, factsMode: "stage" };
-  var wx = {}, wxMsg = {}, routes = {}, map = null;
+  var state = { tab: "overview", stage: 0, open: {}, milOnly: false, legView: null, wxOpen: null };
+  var wx = {}, wxMsg = {}, routes = {}, map = null, imgs = load(IMG_KEY) || {}, imgBusy = {};
 
   // ---------- routes + elevation ----------
-  function sig(day) { return day.stops.map(function (s) { return s.lat + "," + s.lon; }).join(";"); }
-
-  function resample(coords, total) {
-    // coords: [[lat,lon],...]; returns {pts, cum}
+  function sig(day) { return [day.from].concat(day.anchors || [], [day.to]).join(">"); }
+  function dayNames(day) {
+    var o = [day.from]; day.via.forEach(function (n) { if (o.indexOf(n) < 0) o.push(n); }); if (o.indexOf(day.to) < 0) o.push(day.to);
+    day.wx.forEach(function (p) { if (o.indexOf(p[0]) < 0) o.push(p[0]); });
+    return o;
+  }
+  function resample(coords) {
     var cum = [0];
     for (var i = 1; i < coords.length; i++) cum.push(cum[i - 1] + hav(coords[i - 1], coords[i]));
     var len = cum[cum.length - 1] || 1;
-    var N = Math.max(20, Math.min(100, Math.ceil(len / 6)));
+    var N = Math.max(20, Math.min(99, Math.ceil(len / 6)));   // at most 100 points, the elevation service limit
     var pts = [], j = 0;
     for (var k = 0; k <= N; k++) {
       var target = len * k / N;
@@ -305,23 +544,22 @@ footer { color: var(--muted); font-size: 0.78rem; display: flex; flex-direction:
     }
     return { pts: pts, len: len };
   }
-
   function buildRoute(day) {
-    var stops = day.stops;
-    var lonlat = stops.map(function (s) { return s.lon + "," + s.lat; }).join(";");
+    var wp = [day.from].concat(day.anchors || [], [day.to]).map(function (n) { return PLACES[n]; });
+    var lonlat = wp.map(function (s) { return s.lon + "," + s.lat; }).join(";");
     var url = "https://router.project-osrm.org/route/v1/driving/" + lonlat + "?overview=simplified&geometries=geojson";
     return fetch(url).then(function (r) { if (!r.ok) throw new Error("osrm " + r.status); return r.json(); }).then(function (j) {
       if (!j.routes || !j.routes[0]) throw new Error("no route");
       var rt = j.routes[0];
       return { dist: rt.distance / 1000, dur: rt.duration / 3600, geom: rt.geometry.coordinates.map(function (c) { return [c[1], c[0]]; }), approx: false };
     }).catch(function () {
-      var geom = stops.map(function (s) { return [s.lat, s.lon]; }), d = 0;
+      var geom = wp.map(function (s) { return [s.lat, s.lon]; }), d = 0;
       for (var i = 1; i < geom.length; i++) d += hav(geom[i - 1], geom[i]);
       d *= 1.22;
       return { dist: d, dur: d / 85, geom: geom, approx: true };
     }).then(function (r) {
-      var rs = resample(r.geom, r.dist);
-      r.samples = rs.pts; r.len = rs.len;
+      var rs = resample(r.geom);
+      r.samples = rs.pts;
       var lat = rs.pts.map(function (p) { return p[0].toFixed(4); }).join(",");
       var lon = rs.pts.map(function (p) { return p[1].toFixed(4); }).join(",");
       return fetch("https://api.open-meteo.com/v1/elevation?latitude=" + lat + "&longitude=" + lon).then(function (x) {
@@ -329,111 +567,220 @@ footer { color: var(--muted); font-size: 0.78rem; display: flex; flex-direction:
         return x.json();
       }).then(function (e) { r.elev = e.elevation; return r; }).catch(function () { r.elev = null; return r; });
     }).then(function (r) {
-      // stop positions along the profile
-      r.stopKm = stops.map(function (s) {
-        var best = 0, bd = 1e9;
+      r.pos = {};
+      dayNames(day).forEach(function (n) {
+        var s = PLACES[n], best = 0, bd = 1e9;
         for (var i = 0; i < r.samples.length; i++) { var d = hav([s.lat, s.lon], r.samples[i]); if (d < bd) { bd = d; best = i; } }
-        return r.dist * best / (r.samples.length - 1);
+        r.pos[n] = r.dist * best / (r.samples.length - 1);
       });
-      r.stopKm[0] = 0; r.stopKm[stops.length - 1] = r.dist;
+      r.pos[day.from] = 0; r.pos[day.to] = r.dist;
       if (r.elev) {
         var sm3 = r.elev.map(function (v, i, a) { var p = a[Math.max(0, i - 1)], n = a[Math.min(a.length - 1, i + 1)]; return (p + v + n) / 3; });
         var up = 0, dn = 0;
         for (var i = 1; i < sm3.length; i++) { var d = sm3[i] - sm3[i - 1]; if (d > 0) up += d; else dn -= d; }
         r.up = up; r.down = dn; r.max = Math.max.apply(null, r.elev); r.min = Math.min.apply(null, r.elev);
       }
-      delete r.samples; // keep geom + elev + stopKm only
+      delete r.samples;
       r.sig = sig(day);
       return r;
     });
   }
-
   function loadRoutes() {
     var cache = load(RT_KEY) || {};
-    DAYS.forEach(function (d) { var c = cache[d.date]; if (c && c.sig === sig(d) && !c.approx) routes[d.date] = c; });
+    DAYS.forEach(function (d) { var c = cache[d.date]; if (c && c.sig === sig(d) && !c.approx && c.elev) routes[d.date] = c; });
     var chain = Promise.resolve();
     DAYS.forEach(function (day) {
       if (routes[day.date]) return;
       chain = chain.then(function () {
         return buildRoute(day).then(function (r) {
           routes[day.date] = r;
-          if (!r.approx) { var c = load(RT_KEY) || {}; c[day.date] = r; store(RT_KEY, c); }
+          if (!r.approx && r.elev) { var c = load(RT_KEY) || {}; c[day.date] = r; store(RT_KEY, c); }
           render(true);
         });
       });
     });
     return chain;
   }
+  function arrive(day, r) {
+    if (!r) return null;
+    var drive = r.dur * CAMPER;
+    return dep(day) + drive + Math.floor(drive / 2.5) * BREAK_H;
+  }
+  function etaFor(day, name, fh) {
+    var r = routes[day.date], d = dep(day);
+    if (r && r.pos && r.pos[name] != null) return d + (r.pos[name] / r.dist) * (arrive(day, r) - d);
+    return fh != null ? fh + (d - 9) : null;
+  }
+
+  // ---------- images from Wikipedia, with an icon as the fallback ----------
+  function imgOk(u) { return u && !/\.svg/i.test(u); }
+  function ensureImg(name) {
+    var p = PLACES[name];
+    if (!p || imgs[name] || imgBusy[name]) return;
+    imgBusy[name] = 1;
+    function done(u) { imgs[name] = u; store(IMG_KEY, imgs); hydrate(); }
+    function viaRest() {
+      return fetch("https://en.wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(p.wiki.replace(/ /g, "_"))).then(function (r) { if (!r.ok) throw new Error("rest"); return r.json(); })
+        .then(function (j) { var u = j && j.thumbnail && j.thumbnail.source; if (imgOk(u)) done(u); });
+    }
+    fetch("https://en.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=800&origin=*&titles=" + encodeURIComponent(p.wiki))
+      .then(function (r) { if (!r.ok) throw new Error("api"); return r.json(); })
+      .then(function (j) {
+        var pg = j && j.query && j.query.pages, k = pg && Object.keys(pg)[0], u = k && pg[k].thumbnail && pg[k].thumbnail.source;
+        if (imgOk(u)) done(u); else return viaRest();
+      }).catch(function () { return viaRest().catch(function () {}); });
+  }
+  function slot(name) { return '<span class="slot">' + icon((PLACES[name] || {}).icon) + "</span>"; }
+  function hydrate() {
+    var nodes = document.querySelectorAll("[data-img]");
+    for (var k = 0; k < nodes.length; k++) {
+      (function (n) {
+        var name = n.getAttribute("data-img"), u = imgs[name];
+        if (!u || n.getAttribute("data-done") === u) return;
+        n.setAttribute("data-done", u);
+        var im = new Image(); im.alt = ""; im.decoding = "async";
+        im.onload = function () { var s = n.querySelector(".slot"); if (s) { s.innerHTML = ""; s.appendChild(im); } };
+        im.src = u;
+      })(nodes[k]);
+    }
+  }
+  function thumb(name) { return '<span class="thumb" data-img="' + name + '">' + slot(name) + "</span>"; }
 
   // ---------- weather ----------
-  function analyse(stop, h, depart) {
-    var eta = stop.h + (depart - 9);
+  function wxSig(day) { return day.wx.map(function (p) { return p[0]; }).join(","); }
+  function analyse(h, eta, isLast) {
     var i = Math.max(0, Math.min(h.temperature_2m.length - 1, Math.round(eta)));
     var temp = h.temperature_2m[i], codes = nums(h.weather_code, i - 1, i + 1), pr = sm(nums(h.precipitation, i - 1, i + 1));
-    var tmin = mn(nums(h.temperature_2m, i - 1, i + 1)), cloud = h.cloud_cover[i];
-    return { eta: eta, temp: temp, cloud: cloud, wind: h.wind_speed_10m[i], gust: mx(nums(h.wind_gusts_10m, i - 1, i + 1)),
+    var tw = nums(h.temperature_2m, i - 1, i + 1), cloud = h.cloud_cover[i];
+    return { eta: eta, temp: temp, thi: mx(tw), tlo: mn(tw), cloud: cloud, wind: h.wind_speed_10m[i], gust: mx(nums(h.wind_gusts_10m, i - 1, i + 1)),
       pp: mx(nums(h.precipitation_probability, i - 1, i + 1)), pr: pr, sky: CODE[h.weather_code[i]] || "",
       frost: temp != null && temp <= 0 ? "Frost" : (temp != null && temp <= 2 && cloud != null && cloud < 40 ? "Frost risk" : ""),
-      ice: tmin != null && tmin <= 2 && (pr > 0.1 || codes.some(function (c) { return ICE.indexOf(c) >= 0; })),
-      snow: codes.some(function (c) { return SNOW.indexOf(c) >= 0; }), low: mn(nums(h.temperature_2m, 20, 32)) };
+      ice: mn(tw) != null && mn(tw) <= 2 && (pr > 0.1 || codes.some(function (c) { return ICE.indexOf(c) >= 0; })),
+      snow: codes.some(function (c) { return SNOW.indexOf(c) >= 0; }), low: mn(nums(h.temperature_2m, 21, 32)) };
   }
-  function dayRows(day) { var w = wx[day.date], d = dep(day); return day.stops.map(function (s, k) { return w ? analyse(s, w.data[k], d) : null; }); }
-  function daySummary(day) {
-    var rows = dayRows(day).filter(Boolean);
-    if (!rows.length) return '<span class="chip">' + (wxMsg[day.date] || "No forecast yet") + "</span>";
-    var low = mn(rows.map(function (d) { return d.temp; })), pp = mx(rows.map(function (d) { return d.pp; })),
-      gust = mx(rows.map(function (d) { return d.gust; })), rain = mx(rows.map(function (d) { return d.pr; }));
-    var ice = rows.some(function (d) { return d.ice; }), snow = rows.some(function (d) { return d.snow; });
-    return '<span class="chip">Coldest ' + r0(low) + "°</span>" +
-      '<span class="chip' + (pp >= 60 ? " warn" : "") + '">Rain up to ' + r0(pp) + "%</span>" +
-      '<span class="chip' + (rain >= 5 ? " bad" : (rain >= 2 ? " warn" : "")) + '">Wettest ' + (Math.round(rain * 10) / 10) + " mm</span>" +
-      '<span class="chip' + (gust >= GUST_BAD ? " bad" : (gust >= GUST_WARN ? " warn" : "")) + '">Gusts ' + r0(gust) + " km/h</span>" +
-      (ice ? '<span class="chip ice">Ice risk</span>' : "") + (snow ? '<span class="chip ice">Snow</span>' : "");
+  function routePrecip(rows, data) {
+    var K = rows.length, tot = 0;
+    for (var k = 0; k < K; k++) {
+      var lo = k === 0 ? rows[0].eta : (rows[k - 1].eta + rows[k].eta) / 2;
+      var hi = k === K - 1 ? rows[K - 1].eta : (rows[k].eta + rows[k + 1].eta) / 2;
+      var arr = data[k].precipitation;
+      for (var i = Math.max(0, Math.floor(lo)); i <= Math.min(arr.length - 1, Math.ceil(hi)); i++) {
+        var ov = Math.min(i, hi) - Math.max(i - 1, lo);
+        if (ov > 0 && arr[i] != null) tot += ov * arr[i];
+      }
+    }
+    return tot;
   }
-  function wstopHtml(stop, d) {
-    var h = '<li class="wst' + (stop.role === "stay" ? " stay" : "") + '" style="list-style:none"><div class="when">' + fmtTime(d ? d.eta : stop.h) + '</div><div><div><span class="name">' + stop.n + "</span>" +
-      (stop.role === "stay" ? '<span class="tag">overnight</span>' : (stop.role === "start" ? '<span class="tag">start</span>' : "")) + "</div>";
+  function dayWx(day) {
+    var w = wx[day.date];
+    if (!w || w.sig !== wxSig(day)) return null;
+    var rows = day.wx.map(function (p, k) { return analyse(w.data[k], etaFor(day, p[0], p[1]), k === day.wx.length - 1); });
+    var night = rows[rows.length - 1].low;
+    var low = mn([night].concat(rows.map(function (d) { return d.tlo; })).filter(function (x) { return x != null; }));
+    return { rows: rows, high: mx(rows.map(function (d) { return d.thi; })), low: low, night: night, pp: mx(rows.map(function (d) { return d.pp; })),
+      pr: routePrecip(rows, w.data), wind: sm(rows.map(function (d) { return d.wind || 0; })) / rows.length, cloud: sm(rows.map(function (d) { return d.cloud || 0; })) / rows.length, gust: mx(rows.map(function (d) { return d.gust; })),
+      ice: rows.some(function (d) { return d.ice; }), snow: rows.some(function (d) { return d.snow; }), frostNight: night != null && night <= 0 };
+  }
+  function extremes() {
+    var list = [];
+    DAYS.forEach(function (day, i) { var d = dayWx(day); if (d) list.push({ i: i, d: d }); });
+    if (list.length < 2) return { list: list, tags: {} };
+    var def = [["warm", "high", 1], ["cold", "low", -1], ["wet", "pr", 1], ["wind", "gust", 1]], tags = {};
+    def.forEach(function (x) {
+      var vals = list.map(function (e) { return Math.round(e.d[x[1]] * 10) / 10 * x[2]; }), best = Math.max.apply(null, vals), worst = Math.min.apply(null, vals);
+      if (best === worst) return;
+      if (x[0] === "wet" && best < 1) return;
+      list.forEach(function (e, k) { if (vals[k] === best) { (tags[e.i] = tags[e.i] || []).push(x[0]); } });
+    });
+    return { list: list, tags: tags };
+  }
+  var TAGTXT = { warm: ["Warmest day", "hot"], cold: ["Coldest night", "cold"], wet: ["Wettest day", "wet"], wind: ["Windiest day", ""] };
+  function tagsHtml(i, ex) { var t = ex.tags[i]; return t ? '<div class="tags">' + t.map(function (k) { return '<span class="xt ' + TAGTXT[k][1] + '">' + TAGTXT[k][0] + "</span>"; }).join("") + "</div>" : ""; }
+  function skyKind(d) { return d.snow ? "snow" : (d.pr >= 1 || d.pp >= 60 ? "rain" : (d.cloud < 40 ? "sun" : "cloud")); }
+  function skyText(d) {
+    var k = skyKind(d), t = k === "snow" ? "Snow possible" : (k === "rain" ? (d.pr >= 5 ? "Heavy rain" : "Rain likely") : (k === "sun" ? "Mostly clear" : "Cloudy"));
+    if (d.gust >= GUST_WARN) t += " · windy"; if (d.ice) t += " · ice risk"; else if (d.frostNight) t += " · frost tonight";
+    return t;
+  }
+  function wxBoxes(day, link) {
+    var d = dayWx(day), na = !d;
+    function box(l, v, u, cls) { return '<div class="mbox ' + (na ? "na" : (cls || "")) + '"><div class="l">' + l + "</div><b>" + (na ? "-" : v) + "</b><small>" + (na ? "" : (u || "")) + "</small></div>"; }
+    var h = '<div class="mgrid">', WL = "Wind";
+    if (d) {
+      h += box("High", r0(d.high) + "°", "") + box("Low", r0(d.low) + "°", "night", d.low <= 0 ? "ice" : "") + box("Rain", r0(d.pp) + "%", "chance", d.pp >= 60 ? "warn" : "") +
+        box("Precip", r1(d.pr), "mm", d.pr >= 5 ? "bad" : (d.pr >= 2 ? "warn" : "")) + box(WL, wind(d.wind), "gust " + wind(d.gust), d.gust >= GUST_BAD ? "bad" : (d.gust >= GUST_WARN ? "warn" : ""));
+    } else h += box("High") + box("Low") + box("Rain") + box("Precip") + box("Wind");
+    h += "</div>";
+    if (na) h += '<div class="nacap">' + (day.date < todayISO() ? "Forecast not kept for past days" : (wxMsg[day.date] || "Loading forecast...")) + "</div>";
+    else {
+      var f = [];
+      if (d.ice) f.push('<span class="chip ice">Ice risk</span>'); if (d.snow) f.push('<span class="chip ice">Snow</span>'); if (d.frostNight) f.push('<span class="chip ice">Frost tonight</span>');
+      if (f.length) h += '<div class="chips">' + f.join("") + "</div>";
+    }
+    if (link && d) return '<div class="wxb" data-wxgo="' + day.date + '"><div class="wxh"><span class="wi">' + icon(skyKind(d)) + (d.gust >= GUST_WARN ? icon("wind") : "") + '</span><span>' + skyText(d) + '</span><span class="wl">Hourly &rsaquo;</span></div>' + h + "</div>";
+    return h;
+  }
+  function wstopHtml(name, role, d) {
+    var h = '<li class="wst' + (role === "stay" ? " stay" : "") + '" style="list-style:none"><div class="when">' + fmtTime(d ? d.eta : null) + '</div><div><div><span class="name">' + name + "</span>" +
+      (role === "stay" ? '<span class="tag">overnight</span>' : (role === "start" ? '<span class="tag">start</span>' : "")) + "</div>";
     if (d) {
       var rc = d.pr >= 5 ? "hotter" : (d.pp >= 60 || d.pr >= 2 ? "hot" : ""), gc = d.gust >= GUST_BAD ? "hotter" : (d.gust >= GUST_WARN ? "hot" : "");
       h += '<div class="m"><span class="' + (d.temp <= 0 ? "cold" : "") + '">' + r0(d.temp) + "°</span>" +
-        '<span class="' + rc + '"><span class="k">rain</span> ' + r0(d.pp) + "% " + (Math.round(d.pr * 10) / 10) + " mm</span>" +
-        '<span><span class="k">cloud</span> ' + r0(d.cloud) + "%</span><span><span class=\"k\">wind</span> " + r0(d.wind) + " km/h</span>" +
-        '<span class="' + gc + '"><span class="k">gusts</span> ' + r0(d.gust) + "</span></div>" +
-        '<div class="sky">' + d.sky + (stop.role === "stay" && d.low != null ? " · night low " + r0(d.low) + "°" : "") + "</div>";
+        '<span class="' + rc + '"><span class="k">rain</span> ' + r0(d.pp) + "% " + r1(d.pr) + ' mm</span>' +
+        '<span><span class="k">cloud</span> ' + r0(d.cloud) + '%</span><span><span class="k">wind</span> ' + wind(d.wind) + " " + windU() + "</span>" +
+        '<span class="' + gc + '"><span class="k">gusts</span> ' + wind(d.gust) + "</span></div>" +
+        '<div class="sky">' + d.sky + (role === "stay" && d.low != null ? " · night low " + r0(d.low) + "°" : "") + "</div>";
       var fl = [];
       if (d.ice) fl.push('<span class="chip ice">Ice risk</span>'); else if (d.frost) fl.push('<span class="chip ice">' + d.frost + "</span>");
       if (d.snow) fl.push('<span class="chip ice">Snow</span>');
-      if (stop.role === "stay" && d.low != null && d.low <= 0) fl.push('<span class="chip ice">Frost tonight</span>');
+      if (role === "stay" && d.low != null && d.low <= 0) fl.push('<span class="chip ice">Frost tonight</span>');
       if (d.gust >= GUST_BAD) fl.push('<span class="chip bad">Strong gusts</span>'); else if (d.gust >= GUST_WARN) fl.push('<span class="chip warn">Gusty</span>');
       if (d.pr >= 5) fl.push('<span class="chip bad">Heavy rain</span>'); else if (d.pp >= 60 || d.pr >= 2) fl.push('<span class="chip warn">Rain likely</span>');
       if (fl.length) h += '<div class="fl">' + fl.join("") + "</div>";
     }
-    h += '<div class="lnk"><a href="https://www.windy.com/' + stop.lat + "/" + stop.lon + "?" + stop.lat + "," + stop.lon + ',9" target="_blank" rel="noopener">Windy</a></div>';
+    var p = PLACES[name];
+    h += '<div class="lnk"><a href="https://www.windy.com/' + p.lat + "/" + p.lon + "?" + p.lat + "," + p.lon + ',9" target="_blank" rel="noopener">Windy</a></div>';
     return h + "</div></li>";
   }
   function weatherView() {
-    var today = todayAms(), first = Math.max(0, DAYS.findIndex(function (d) { return d.date >= today; }));
+    var P = phase(), ex = extremes();
     var openSet = {}; document.querySelectorAll("details.day").forEach(function (n) { if (n.open) openSet[n.getAttribute("data-date")] = true; });
-    var had = Object.keys(openSet).length > 0;
-    var h = '<div class="row"><div class="sub" id="wxstatus">' + (state.wxStatus || "") + '</div><button class="btn" id="refresh" type="button">Refresh weather</button></div>' + (state.wxBanner || "");
+    var had = document.querySelectorAll("details.day").length > 0 && state.wxSeen;
+    state.wxSeen = true;
+    var h = '<div class="row"><div class="sub" id="wxstatus">' + (state.wxStatus || "") + '</div><button class="btn" id="refresh" type="button" data-act="refresh">Refresh weather</button></div>' + (state.wxBanner || "");
+    if (ex.list.length) {
+      var names = { warm: "Warmest day", cold: "Coldest night", wet: "Wettest day", wind: "Windiest day" };
+      var rows = [];
+      [["warm", "high", function (v) { return r0(v) + "° high"; }], ["cold", "low", function (v) { return r0(v) + "° low"; }], ["wet", "pr", function (v) { return r1(v) + " mm"; }], ["wind", "gust", function (v) { return "gusts " + wind(v) + " " + windU(); }]].forEach(function (x) {
+        ex.list.forEach(function (e) { if ((ex.tags[e.i] || []).indexOf(x[0]) >= 0) rows.push('<div><span>' + names[x[0]] + " · Stage " + (e.i + 1) + ", " + fmtDate(DAYS[e.i].date) + '</span><span class="v">' + x[2](e.d[x[1]]) + "</span></div>"); });
+      });
+      if (rows.length) h += '<div class="card pad"><div class="sechead"><h3>Trip extremes</h3><span class="sub">days with a forecast</span></div><div class="ex">' + rows.join("") + "</div></div>";
+    }
+    h += '<details class="card pad help"><summary>How to read these numbers</summary><ul><li><b>High</b> is the warmest forecast along the route that day. <b>Low</b> is the coldest night or stop temperature.</li><li><b>Rain chance</b> is the highest chance at any stop.</li><li><b>Precip</b> is the total rain you would drive through, estimated from the hourly forecast at each stop.</li><li><b>Wind</b> is the average steady wind over the day, across the weather stops. The small number under it is the strongest gust forecast at any stop. A high van feels gusts above about 55 km/h, and above 75 km/h it is rough.</li></ul></details>';
     DAYS.forEach(function (day, i) {
-      var rows = dayRows(day), d = dep(day);
-      h += '<details class="day" data-date="' + day.date + '"' + ((had ? openSet[day.date] : i === first) ? " open" : "") + '><summary><div class="dh"><h2>Stage ' + (i + 1) + ": " + day.from + " to " + day.to + '</h2><span class="date">' + fmtDate(day.date) + "</span></div><div class=\"chips\">" + daySummary(day) + "</div></summary>" +
+      var past = isPast(i), d = dep(day), dw = dayWx(day);
+      var rowsD = dw ? dw.rows : [];
+      var open = state.wxOpen ? day.date === state.wxOpen : (had ? openSet[day.date] : (P.kind === "live" ? i === P.idx : i === 0));
+      h += '<details class="day' + (past ? " done" : "") + '" data-date="' + day.date + '"' + (open ? " open" : "") + "><summary>";
+      if (past) h += '<span class="ck">' + SVG_CHECK + '</span><span style="flex:1;min-width:0"><b style="color:var(--fg)">Stage ' + (i + 1) + ": " + day.from + " to " + day.to + "</b> · " + fmtDate(day.date) + "</span>";
+      else h += '<div class="dh"><h2>Stage ' + (i + 1) + ": " + day.from + " to " + day.to + '</h2><span class="date">' + fmtDate(day.date) + ' <a class="mini" href="#stages" data-stage="' + i + '">View stage &rsaquo;</a></span></div>' + wxBoxes(day) + tagsHtml(i, ex) +
+        '<div class="more"><span class="o">Hourly stops</span><span class="c">Hide stops</span><i class="chev"></i></div>';
+      h += "</summary>" +
         '<div class="ctl"><label for="wdep-' + day.date + '">Leave at</label><input type="time" id="wdep-' + day.date + '" data-date="' + day.date + '" value="' + fmtTime(d) + '" step="900"><span>Arrival times follow this.</span></div>' +
-        '<ol class="stops">' + day.stops.map(function (s, k) { return wstopHtml(s, rows[k]); }).join("") + "</ol></details>";
+        '<ol class="stops">' + day.wx.map(function (p, k) { return wstopHtml(p[0], k === 0 ? "start" : (k === day.wx.length - 1 ? "stay" : ""), rowsD[k]); }).join("") + "</ol></details>";
     });
     return h;
   }
-
   function fetchWx(day) {
-    var ahead = dayDiff(todayAms(), day.date);
+    if (day.date < todayISO()) return Promise.resolve("past");
+    var ahead = dayDiff(todayISO(), day.date);
     if (ahead > 14) { wxMsg[day.date] = "Forecast opens " + fmtDate(addDays(day.date, -14)); return Promise.resolve("range"); }
-    var url = "https://api.open-meteo.com/v1/forecast?latitude=" + day.stops.map(function (s) { return s.lat; }).join(",") + "&longitude=" + day.stops.map(function (s) { return s.lon; }).join(",") +
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=" + day.wx.map(function (p) { return PLACES[p[0]].lat; }).join(",") + "&longitude=" + day.wx.map(function (p) { return PLACES[p[0]].lon; }).join(",") +
       "&hourly=" + VARS + "&start_date=" + day.date + "&end_date=" + addDays(day.date, 1) + "&timezone=auto";
     return fetch(url).then(function (r) {
       return r.json().then(function (j) {
         if (!r.ok) { var e = new Error(j && j.reason ? j.reason : "HTTP " + r.status); e.range = true; throw e; }
-        wx[day.date] = { at: Date.now(), data: (Array.isArray(j) ? j : [j]).map(function (x) { return x.hourly; }) };
+        wx[day.date] = { at: Date.now(), sig: wxSig(day), data: (Array.isArray(j) ? j : [j]).map(function (x) { return x.hourly; }) };
         return "ok";
       });
     });
@@ -446,7 +793,7 @@ footer { color: var(--muted); font-size: 0.78rem; display: flex; flex-direction:
         if (e && e.range) wxMsg[day.date] = "Not in forecast range yet"; else { fails++; wxMsg[day.date] = "Could not load"; }
       });
     })).then(function () {
-      if (oks) { store(WX_KEY, wx); state.wxStatus = "Updated " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); }
+      if (oks) { store(WX_KEY, wx); state.wxStatus = "Updated " + NOW().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }); }
       else if (fails) {
         var c = load(WX_KEY), newest = 0;
         if (c) Object.keys(c).forEach(function (k) { if (!wx[k]) wx[k] = c[k]; newest = Math.max(newest, c[k].at); });
@@ -459,164 +806,328 @@ footer { color: var(--muted); font-size: 0.78rem; display: flex; flex-direction:
 
   // ---------- overview ----------
   function spark(r) {
-    if (!r || !r.elev) return "";
-    var W = 300, H = 44, n = r.elev.length, lo = mn(r.elev), hi = mx(r.elev), rng = Math.max(50, hi - lo), pts = [];
+    if (!r) return '<div class="sk"></div>';
+    if (!r.elev) return '<div class="sub" style="min-height:48px">Climb profile not available right now.</div>';
+    var W = 300, H = 48, n = r.elev.length, lo = mn(r.elev), hi = mx(r.elev), rng = Math.max(50, hi - lo), pts = [];
     for (var i = 0; i < n; i++) pts.push((i / (n - 1) * W).toFixed(1) + "," + (H - 3 - (r.elev[i] - lo) / rng * (H - 8)).toFixed(1));
     return '<svg class="spark" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,' + H + " " + pts.join(" ") + " " + W + "," + H + '" fill="var(--g0)" opacity="0.55"/><polyline points="' + pts.join(" ") + '" fill="none" stroke="var(--fg)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>';
   }
-  function arrive(day, r) {
-    if (!r) return null;
-    var legs = Math.max(0, day.stops.length - 2);
-    return dep(day) + r.dur * CAMPER + legs * BREAK_H;
+  function statsHtml(day, r) {
+    if (!r) return '<div class="sub">Loading route...</div>';
+    return '<div class="stats"><span><b>' + dist(r.dist) + '</b><span class="k">' + units + '</span></span><span><b>' + fmtDur(r.dur * CAMPER) + '</b><span class="k">driving</span></span>' +
+      (r.up != null ? '<span><b>' + r0(r.up) + '</b><span class="k">m climb</span></span>' : "") +
+      '<span><b>' + fmtTime(dep(day)) + " to " + fmtTime(arrive(day, r)) + '</b><span class="k">with stops</span></span></div>';
+  }
+  function stageCard(day, i, P, ex) {
+    var r = routes[day.date], label = "Stage " + (i + 1) + " · " + fmtDate(day.date);
+    if (isPast(i)) return '<a class="stage done" href="#stages" data-stage="' + i + '"><span class="ck">' + SVG_CHECK + '</span><span><b>Stage ' + (i + 1) + "</b> · " + day.from + " to " + day.to + '</span><span class="go">' + SVG_GO + "</span></a>";
+    var focus = P.kind === "live" && P.idx === i;
+    var tag = focus ? (P.today ? " · today" : (P.tomorrow ? " · tomorrow" : " · up next")) : "";
+    return '<a class="stage' + (focus ? " focus" : "") + '" href="#stages" data-stage="' + i + '"><div class="h">' + thumb(day.to) + '<div class="ht"><div class="no">' + label + tag + '</div><div class="t">' + day.from + " to " + day.to + '</div></div><span class="go">' + SVG_GO + "</span></div>" +
+      statsHtml(day, r) + spark(r) + wxBoxes(day, true) + tagsHtml(i, ex) + "</a>";
+  }
+  function legHead(leg, P) {
+    var idxs = legIdx(leg), first = DAYS[idxs[0]], last = DAYS[idxs[idxs.length - 1]], have = idxs.every(function (i) { return routes[DAYS[i].date]; });
+    var tk = 0; if (have) idxs.forEach(function (i) { tk += routes[DAYS[i].date].dist; });
+    return '<a class="leg-h" href="#stages" data-leg="' + leg + '"><h2>' + LEGS[leg] + "</h2><span>" + first.from + " to " + last.to + " · " + fmtShort(first.date) + " to " + fmtShort(last.date) + " · " + idxs.length + " stages" + (have ? " · " + dist(tk) + " " + units : "") + " · overview</span></a>";
+  }
+  function restCard(prev, next, P) {
+    var nights = dayDiff(prev.date, next.date), here = P.kind === "live" && P.rest && DAYS[P.idx] === next;
+    return '<div class="rest' + (here ? " here" : "") + '"><div class="no">' + (here ? "You are here · " : "") + "Rest days</div><div><b>" + prev.to + "</b> · " + fmtDate(prev.date) + " to " + fmtDate(next.date) + " · " + nights + " nights</div>" +
+      '<div class="sub">The van stays parked. Next stage: ' + fmtDate(next.date) + ", " + next.from + " to " + next.to + ".</div><div>" + askLink("We are staying " + nights + " nights in Almada, across the river from Lisbon, on our family road trip. Suggest things to do with kids, and day trips that work without the campervan.", "Ask Claude for Almada ideas") + "</div></div>";
   }
   function overviewView() {
-    var today = todayAms(), h = '<div class="sub">The whole trip as a race book. Tap a stage for the map and climb profile.</div>', tk = 0, td = 0, tu = 0, have = 0;
+    var P = phase(), ex = extremes(), h = "", tk = 0, td = 0, tu = 0, have = 0;
+    h += '<div class="sub">' + (P.kind === "pre" ? "The whole trip as a race book. Tap a stage for the story, map and climb profile." : (P.kind === "post" ? "Trip finished. All stages are below." : "Finished stages are folded up to one line. Tap any stage to open it again.")) + "</div>";
     DAYS.forEach(function (day, i) {
-      var r = routes[day.date];
-      if (r) { have++; tk += r.dist; td += r.dur * CAMPER; tu += r.up || 0; }
-      var arr = arrive(day, r);
-      h += '<button class="stage" type="button" data-stage="' + i + '"><div class="h"><div><div class="no">Stage ' + (i + 1) + " · " + fmtDate(day.date) + (day.date === today ? " · today" : "") + '</div><div class="t">' + day.from + " to " + day.to + "</div></div></div>" +
-        (r ? '<div class="stats"><span><b>' + r0(r.dist) + '</b><span class="k">km</span></span><span><b>' + fmtDur(r.dur * CAMPER) + '</b><span class="k">driving</span></span>' +
-          (r.up != null ? '<span><b>' + r0(r.up) + '</b><span class="k">m climb</span></span>' : "") +
-          '<span><b>' + fmtTime(dep(day)) + " to " + fmtTime(arr) + '</b><span class="k">with stops</span></span></div>' : '<div class="sub">Loading route...</div>') +
-        spark(r) + '<div class="chips">' + daySummary(day) + "</div></button>";
+      var r = routes[day.date]; if (r) { have++; tk += r.dist; td += r.dur * CAMPER; tu += r.up || 0; }
+      if (i === 0 || DAYS[i - 1].leg !== day.leg) { if (i > 0) h += restCard(DAYS[i - 1], day, P); h += legHead(day.leg, P); }
+      h += stageCard(day, i, P, ex);
     });
-    if (have === DAYS.length) h += '<div class="card tot"><span><b>' + r0(tk) + '</b> km in total</span><span><b>' + fmtDur(td) + '</b> driving</span><span><b>' + r0(tu) + '</b> m of climbing</span></div>';
+    if (have === DAYS.length) h += '<div class="card tot"><span><b>' + dist(tk) + "</b> " + units + ' in total</span><span><b>' + fmtDur(td) + '</b> driving</span><span><b>' + r0(tu) + "</b> m of climbing</span></div>";
     return h;
   }
 
   // ---------- stage page ----------
   function profileSvg(r, day, W) {
-    var H = 190, L = 38, R = 8, T = 14, B = 44, pw = W - L - R, ph = H - T - B, n = r.elev.length;
+    var H = 196, L = 38, R = 8, T = 14, B = 46, pw = W - L - R, ph = H - T - B, n = r.elev.length;
     var lo = Math.floor((mn(r.elev) - 20) / 50) * 50, hi = Math.ceil((mx(r.elev) + 20) / 50) * 50;
     if (hi - lo < 100) hi = lo + 100;
     var X = function (km) { return L + km / r.dist * pw; }, Y = function (m) { return T + ph - (m - lo) / (hi - lo) * ph; };
     var s = '<svg id="profsvg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Elevation profile">';
-    var ticks = 4;
-    for (var t = 0; t <= ticks; t++) { var m = lo + (hi - lo) * t / ticks; s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(m) + '" y2="' + Y(m) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (L - 4) + '" y="' + (Y(m) + 3) + '" text-anchor="end">' + Math.round(m) + "</text>"; }
+    for (var t = 0; t <= 4; t++) { var m = lo + (hi - lo) * t / 4; s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(m) + '" y2="' + Y(m) + '" stroke="var(--line)" stroke-width="1"/><text x="' + (L - 4) + '" y="' + (Y(m) + 3) + '" text-anchor="end">' + Math.round(m) + "</text>"; }
     for (var i = 1; i < n; i++) {
       var x0 = X((i - 1) / (n - 1) * r.dist), x1 = X(i / (n - 1) * r.dist), y0 = Y(r.elev[i - 1]), y1 = Y(r.elev[i]);
-      var grade = (r.elev[i] - r.elev[i - 1]) / ((r.dist / (n - 1)) * 1000) * 100, g = Math.abs(grade);
+      var g = Math.abs((r.elev[i] - r.elev[i - 1]) / ((r.dist / (n - 1)) * 1000) * 100);
       var col = g < 2 ? "var(--g0)" : (g < 4 ? "var(--g1)" : (g < 7 ? "var(--g2)" : "var(--g3)"));
       s += '<polygon points="' + x0.toFixed(1) + "," + (T + ph) + " " + x0.toFixed(1) + "," + y0.toFixed(1) + " " + x1.toFixed(1) + "," + y1.toFixed(1) + " " + x1.toFixed(1) + "," + (T + ph) + '" fill="' + col + '"/>';
     }
-    var line = r.elev.map(function (v, i) { return X(i / (n - 1) * r.dist).toFixed(1) + "," + Y(v).toFixed(1); }).join(" ");
-    s += '<polyline points="' + line + '" fill="none" stroke="var(--fg)" stroke-width="1.5"/>';
-    day.stops.forEach(function (st, k) {
-      var x = X(r.stopKm[k]), lab = st.n, anchor = k === 0 ? "start" : (k === day.stops.length - 1 ? "end" : "middle"), yy = T + ph + 14 + (k % 2) * 13;
-      s += '<line x1="' + x + '" x2="' + x + '" y1="' + T + '" y2="' + (T + ph + 4) + '" stroke="var(--fg)" stroke-width="1" stroke-dasharray="3 3" opacity="0.6"/><circle cx="' + x + '" cy="' + (T + ph + 4) + '" r="3" fill="var(--fg)"/><text x="' + x + '" y="' + yy + '" text-anchor="' + anchor + '" style="fill:var(--fg);font-weight:700">' + lab + "</text>";
+    s += '<polyline points="' + r.elev.map(function (v, i) { return X(i / (n - 1) * r.dist).toFixed(1) + "," + Y(v).toFixed(1); }).join(" ") + '" fill="none" stroke="var(--fg)" stroke-width="1.5"/>';
+    var seq = [day.from].concat(day.via, [day.to]).slice().sort(function (a, b) { return r.pos[a] - r.pos[b]; });
+    seq.forEach(function (nm, k) {
+      var x = X(r.pos[nm]), anchor = r.pos[nm] < r.dist * 0.06 ? "start" : (r.pos[nm] > r.dist * 0.94 ? "end" : "middle"), yy = T + ph + 15 + (k % 2) * 13;
+      s += '<line x1="' + x + '" x2="' + x + '" y1="' + T + '" y2="' + (T + ph + 4) + '" stroke="var(--fg)" stroke-width="1" stroke-dasharray="3 3" opacity="0.6"/><circle cx="' + x + '" cy="' + (T + ph + 4) + '" r="3" fill="var(--fg)"/><text x="' + x + '" y="' + yy + '" text-anchor="' + anchor + '" style="fill:var(--fg);font-weight:700">' + nm + "</text>";
     });
     s += '<line id="cur" x1="0" x2="0" y1="' + T + '" y2="' + (T + ph) + '" stroke="var(--accent)" stroke-width="2" style="display:none"/></svg>';
-    return { svg: s, L: L, pw: pw };
+    return { svg: s, L: L, pw: pw, seq: seq };
+  }
+  function storyParas(i) {
+    var day = DAYS[i], r = routes[day.date], s = day.story;
+    var km = r ? r.dist : day.est, dur = r ? r.dur * CAMPER : null;
+    var sum = "Stage " + (i + 1) + " of " + DAYS.length + ". " + (isToday(day) ? "Today's stage" : "This stage") + " runs from " + day.from + " to " + day.to + ", covering about " + distWords(km) + (dur ? ", roughly " + fmtDur(dur).replace("h ", " hours ") + " minutes at the wheel" : "") +
+      ". The convoy rolls out of " + s.lead + ". It passes " + listOf(day.via) + ", and finishes at " + s.finish + ".";
+    var out = [{ html: U(sum), speak: U(sum) }];
+    s.hl.forEach(function (x) { var t = x.p || x.label; out.push({ head: t, html: U(x.t), speak: t + ". " + U(x.t) }); });
+    return out;
+  }
+  // read aloud
+  var SP = { stage: -1, state: "idle", q: [], i: 0, tok: 0, hl: -1 };
+  function spOk() { return "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined"; }
+  function pickVoice() {
+    var vs = []; try { vs = speechSynthesis.getVoices() || []; } catch (e) {}
+    var pref = ["en-GB", "en-US", "en-AU", "en-IE"];
+    for (var k = 0; k < pref.length; k++) {
+      var m = vs.filter(function (v) { return v.lang && v.lang.replace("_", "-") === pref[k]; });
+      if (m.length) { var good = m.filter(function (v) { return /Daniel|Serena|Samantha|Karen|Moira|Arthur|Oliver/i.test(v.name); }); return good[0] || m[0]; }
+    }
+    return null;
+  }
+  function chunks(paras) {
+    var out = [];
+    paras.forEach(function (p, pi) {
+      var s = p.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) || [p], cur = "";
+      s.forEach(function (x) { if ((cur + x).length > 220 && cur) { out.push({ t: cur.trim(), p: pi }); cur = x; } else cur += x; });
+      if (cur.trim()) out.push({ t: cur.trim(), p: pi });
+    });
+    return out;
+  }
+  function spPlay(i) {
+    if (!spOk()) return;
+    try { speechSynthesis.cancel(); } catch (e) {}
+    SP.stage = i; SP.q = chunks(storyParas(i).map(function (x) { return x.speak; })); SP.i = 0; SP.tok++; SP.state = "playing"; SP.hl = 0; state.open[i] = true;
+    render(true); spNext(SP.tok);
+  }
+  function spNext(tok) {
+    if (tok !== SP.tok) return;
+    if (SP.i >= SP.q.length) { SP.state = "idle"; SP.hl = -1; spUI(); return; }
+    var c = SP.q[SP.i], u = new SpeechSynthesisUtterance(c.t), v = pickVoice();
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-GB";
+    u.rate = 0.95;
+    u.onstart = function () { if (tok === SP.tok) { SP.hl = c.p; spUI(); } };
+    u.onend = function () { if (tok !== SP.tok) return; SP.i++; spNext(tok); };
+    u.onerror = function () { if (tok !== SP.tok) return; SP.state = "idle"; SP.hl = -1; spUI(); };
+    speechSynthesis.speak(u);
+  }
+  function spToggle() {
+    if (SP.stage !== state.stage || SP.state === "idle") { spPlay(state.stage); return; }
+    if (SP.state === "playing") { speechSynthesis.pause(); SP.state = "paused"; } else { speechSynthesis.resume(); SP.state = "playing"; }
+    spUI();
+  }
+  function spStop() { SP.tok++; try { speechSynthesis.cancel(); } catch (e) {} SP.state = "idle"; SP.hl = -1; spUI(); }
+  function spLabel() { var mine = SP.stage === state.stage && SP.state !== "idle"; return !mine ? "Listen to this stage" : (SP.state === "playing" ? "Pause" : "Resume"); }
+  function spUI() {
+    var b = $("sp-main"), s = $("sp-stop"), mine = SP.stage === state.stage && state.tab === "stages" && SP.state !== "idle";
+    if (b) b.querySelector(".t").textContent = spLabel();
+    if (s) s.hidden = !mine;
+    document.querySelectorAll(".hlp").forEach(function (n) { n.classList.toggle("speaking", mine && +n.getAttribute("data-p") === SP.hl); });
+  }
+  function storyCard(i) {
+    var day = DAYS[i], paras = storyParas(i), open = !!state.open[i];
+    var h = '<div class="card story"><div class="eb">' + (isToday(day) ? "Today's stage" : "Stage preview") + "</div>";
+    h += '<p class="hlp" data-p="0">' + paras[0].html + "</p>";
+    if (open) paras.slice(1).forEach(function (x, k) { h += '<p class="hlp" data-p="' + (k + 1) + '"><b>' + x.head + ".</b> " + x.html + "</p>"; });
+    h += '<div class="acts">';
+    if (spOk()) h += '<button class="btn pri" id="sp-main" type="button" data-act="listen"><span class="t">' + spLabel() + '</span></button><button class="btn" id="sp-stop" type="button" data-act="stopsp"' + (SP.stage === i && SP.state !== "idle" ? "" : " hidden") + ">Stop</button>";
+    h += '<button class="linkbtn" type="button" data-act="more">' + (open ? "Show less" : "Read the full stage description") + ' <i class="chev' + (open ? " up" : "") + '"></i></button></div>';
+    h += "<div>" + askLink("We are on our Lisbon road trip in the campervan. Stage " + (i + 1) + " of " + DAYS.length + ", " + day.from + " to " + day.to + ", passing " + listOf(day.via) + ". Tell me more about this stage: the best short stops with kids and dogs, any military history, and anything to watch for on the road. The race book says: " + paras.map(function (x) { return x.speak; }).join(" "), "Ask Claude about this stage") + "</div></div>";
+    return h;
+  }
+  function pillsHtml(i, withLeg) {
+    var h = '<div class="pills" id="pills">';
+    DAYS.forEach(function (d, k) {
+      if (k === 0 || DAYS[k - 1].leg !== d.leg) h += withLeg ? '<button class="pl lk" type="button" data-leg="' + d.leg + '" aria-pressed="' + (state.legView === d.leg) + '">' + LEGS[d.leg] + " overview &rsaquo;</button>" : '<span class="pl">' + LEGS[d.leg] + "</span>";
+      h += '<button class="pill' + (isPast(k) ? " past" : "") + '" type="button" data-stage="' + k + '" aria-pressed="' + (k === i && !(withLeg && state.legView)) + '">' + (k + 1) + ". " + d.from + "</button>";
+    });
+    return h + "</div>";
+  }
+  function placeCard(name, i, role, filterMil) {
+    var f = PLACES[name], day = DAYS[i];
+    if (filterMil && !(f.hist && f.hist.length)) return "";
+    var h = '<div class="card place">' + thumb(name) + '<div class="pb"><h3>' + name + (role ? ' <span class="tag">' + role + "</span>" : "") + "</h3>";
+    if (!filterMil && f.dyk) h += '<div class="dyk"><b>Did you know?</b>' + U(f.dyk) + "</div>";
+    (f.hist || []).forEach(function (e) { h += '<div class="hist"><span class="era">' + e.era + "</span>" + U(e.t) + (e.book ? '<div class="book">' + e.book + "</div>" : "") + "</div>"; });
+    var ask = "We are on stage " + (i + 1) + " of our Lisbon road trip (" + day.from + " to " + day.to + ") and passing " + name + ". Tell me more about " + name + ": what is worth a short stop with kids and dogs, plus any military history. The race book says: " + U(f.dyk || "") + " " + (f.hist || []).map(function (e) { return U(e.t); }).join(" ");
+    return h + "<div>" + askLink(ask) + "</div></div></div>";
+  }
+  function placesSection(i, filterMil) {
+    var day = DAYS[i], seen = {}, h = "";
+    [day.from].concat(day.via, [day.to]).forEach(function (n) {
+      if (seen[n]) return; seen[n] = 1;
+      h += placeCard(n, i, n === day.from ? "start" : (n === day.to ? "overnight" : ""), filterMil);
+    });
+    return h || '<div class="sub">No military history listed for this stage.</div>';
   }
   function stageView() {
-    var day = DAYS[state.stage], r = routes[day.date], i = state.stage;
-    var h = '<div class="pills" id="pills">' + DAYS.map(function (d, k) { return '<button class="pill" type="button" data-stage="' + k + '" aria-pressed="' + (k === i) + '">' + (k + 1) + ". " + d.from + "</button>"; }).join("") + "</div>";
-    h += '<div class="row"><div><div class="sub">Stage ' + (i + 1) + " of " + DAYS.length + " · " + fmtDate(day.date) + '</div><h2 style="margin:0;font-size:1.3rem">' + day.from + " to " + day.to + '</h2></div><a class="btn" style="text-decoration:none;display:inline-flex;align-items:center" href="' + gmapsUrl(day) + '" target="_blank" rel="noopener">Open in Google Maps</a></div>';
+    if (state.legView) return legView(state.legView);
+    var i = state.stage, day = DAYS[i], r = routes[day.date], ex = extremes();
+    var h = pillsHtml(i, true);
+    h += '<div class="row"><div><div class="sub">' + LEGS[day.leg] + " · Stage " + (i + 1) + " of " + DAYS.length + " · " + fmtDate(day.date) + '</div><h2 style="font-size:1.3rem">' + day.from + " to " + day.to + "</h2></div></div>";
+    h += '<div class="hero2"><div class="ph" data-img="' + day.from + '">' + slot(day.from) + '<div class="phn"><small>Start</small>' + day.from + '</div></div><div class="ph" data-img="' + day.to + '">' + slot(day.to) + '<div class="phn"><small>Finish</small>' + day.to + "</div></div></div>";
+    h += storyCard(i);
     if (r) {
-      var arr = arrive(day, r);
-      h += '<div class="tiles"><div class="tile"><div class="v">' + r0(r.dist) + '</div><div class="l">km</div></div><div class="tile"><div class="v">' + fmtDur(r.dur * CAMPER) + '</div><div class="l">driving</div></div>' +
+      h += '<div class="tiles"><div class="tile"><div class="v">' + dist(r.dist) + '</div><div class="l">' + units + '</div></div><div class="tile"><div class="v">' + fmtDur(r.dur * CAMPER) + '</div><div class="l">driving</div></div>' +
         (r.up != null ? '<div class="tile"><div class="v">' + r0(r.up) + '</div><div class="l">m climbing</div></div><div class="tile"><div class="v">' + r0(r.max) + '</div><div class="l">highest, m</div></div>' : "") +
-        '<div class="tile"><div class="v">' + fmtTime(arr) + '</div><div class="l">arrive, leaving ' + fmtTime(dep(day)) + "</div></div></div>";
+        '<div class="tile"><div class="v">' + fmtTime(arrive(day, r)) + '</div><div class="l">arrive, leaving ' + fmtTime(dep(day)) + "</div></div></div>";
       if (r.approx) h += '<div class="banner">Road routing was not available, so distance and time are rough estimates from straight lines.</div>';
     } else h += '<div class="banner">Loading the route...</div>';
-    h += '<div id="map"></div>';
-    h += '<div class="card prof"><div class="ttl"><span>Climb profile, metres above sea level</span><span>' + (r ? r0(r.dist) + " km" : "") + '</span></div><div class="rd" id="rd"></div><div id="profwrap">' + (r && r.elev ? "" : '<div class="sub" style="padding:20px 0">' + (r ? "Elevation data is not available right now." : "Loading...") + "</div>") + '</div>' +
+    h += '<div class="card pad" style="display:grid;gap:10px"><div class="sechead"><h3>Weather</h3></div>' + wxBoxes(day, true) + tagsHtml(i, ex) + "</div>";
+    h += '<div class="acts">' + mapsBtn(google(day), "Open in Google Maps (live traffic)") + mapsBtn(google(day, true), "Navigate from here") + "</div>";
+    h += '<div id="map"></div><div class="sub">The line is an approximate drive from start to finish. Dots are places worth knowing about, and the drive does not have to go through them.</div>';
+    h += '<div class="card prof"><div class="ttl"><span>Climb profile, metres above sea level</span><span>' + (r ? dist(r.dist) + " " + units : "") + '</span></div><div class="rd" id="rd"></div><div id="profwrap">' + (r && r.elev ? "" : '<div class="sub" style="padding:20px 0">' + (r ? "Elevation data is not available right now." : "Loading...") + "</div>") + '</div>' +
       '<div class="leg"><span><i style="background:var(--g0)"></i>flat to 2%</span><span><i style="background:var(--g1)"></i>2 to 4%</span><span><i style="background:var(--g2)"></i>4 to 7%</span><span><i style="background:var(--g3)"></i>steep</span></div></div>';
-    var d = dep(day);
-    h += '<div class="card"><div class="ctl" style="padding-top:12px"><label for="sdep">Leave at</label><input type="time" id="sdep" value="' + fmtTime(d) + '" step="900"><span>Arrival times follow this.</span></div><ol class="stops">' +
-      day.stops.map(function (s) {
-        return '<li class="st' + (s.role === "stay" ? " stay" : "") + '"><div class="when">' + fmtTime(s.h + (d - 9)) + '</div><div><div><span class="name">' + s.n + "</span>" + (s.role === "stay" ? '<span class="tag">overnight</span>' : (s.role === "start" ? '<span class="tag">start</span>' : "")) + "</div>" +
-          (s.note ? '<p class="note">' + s.note + "</p>" : "") + '<div class="lnk"><a href="https://www.google.com/maps/search/?api=1&query=' + s.lat + "," + s.lon + '" target="_blank" rel="noopener">Map</a></div></div></li>';
+    var d = dep(day), seq = [day.from].concat(day.via, [day.to]), fh = {}; day.wx.forEach(function (p) { fh[p[0]] = p[1]; });
+    h += '<div class="card"><div class="ctl"><label for="sdep">Leave at</label><input type="time" id="sdep" value="' + fmtTime(d) + '" step="900"><span>Times are estimates and follow this.</span></div><ol class="stops">' +
+      seq.map(function (n, k) {
+        var role = k === 0 ? "start" : (k === seq.length - 1 ? "stay" : ""), note = k === 0 ? day.startNote : (k === seq.length - 1 ? day.endNote : (day.vnotes || {})[n]), p = PLACES[n];
+        var t = k === 0 ? d : (k === seq.length - 1 ? arrive(day, r) : etaFor(day, n, fh[n]));
+        return '<li class="st' + (role === "stay" ? " stay" : "") + (k === 0 ? " first" : "") + '"><div class="when">' + fmtTime(t) + '</div><div><div><span class="name">' + n + "</span>" + (role === "stay" ? '<span class="tag">overnight</span>' : (role === "start" ? '<span class="tag">start</span>' : "")) + "</div>" +
+          (note ? '<p class="note">' + note + "</p>" : "") + '<div class="lnk"><a href="https://www.google.com/maps/search/?api=1&query=' + p.lat + "," + p.lon + '" target="_blank" rel="noopener">Map</a></div></div></li>';
       }).join("") + "</ol></div>";
+    var sp = load("spot-" + i) || {};
+    h += '<div class="card pad"><div class="sechead"><h3>Spot it</h3><span class="sub">for the back seat</span></div>' + day.story.spot.map(function (t, k) {
+      return '<label class="chk"><input type="checkbox" data-spot="' + i + "-" + k + '"' + (sp[k] ? " checked" : "") + "><span>" + t + "</span></label>";
+    }).join("") + "</div>";
+    h += '<div class="sechead"><h3>Places and facts on this stage</h3></div>' + placesSection(i, false);
+    return h;
+  }
+  function legIdx(leg) { var a = []; DAYS.forEach(function (d, i) { if (d.leg === leg) a.push(i); }); return a; }
+  function legPseudo(leg) {
+    var idxs = legIdx(leg), elev = [], pos = {}, off = 0, over = [];
+    for (var k = 0; k < idxs.length; k++) {
+      var d = DAYS[idxs[k]], r = routes[d.date];
+      if (!r || !r.elev) return null;
+      if (k === 0) pos[d.from] = 0;
+      elev = elev.concat(r.elev); off += r.dist; pos[d.to] = off; if (k < idxs.length - 1) over.push(d.to);
+    }
+    var f = DAYS[idxs[0]], l = DAYS[idxs[idxs.length - 1]];
+    return { r: { elev: elev, dist: off, pos: pos }, day: { from: f.from, via: over, to: l.to } };
+  }
+  function legView(leg) {
+    var idxs = legIdx(leg), f = DAYS[idxs[0]], l = DAYS[idxs[idxs.length - 1]], P = phase(), ex = extremes(), tk = 0, td = 0, tu = 0, have = 0;
+    idxs.forEach(function (i) { var r = routes[DAYS[i].date]; if (r) { have++; tk += r.dist; td += r.dur * CAMPER; tu += r.up || 0; } });
+    var h = pillsHtml(state.stage, true);
+    h += '<div><div class="sub">' + LEGS[leg] + " overview · " + fmtShort(f.date) + " to " + fmtShort(l.date) + '</div><h2 style="font-size:1.3rem">' + f.from + " to " + l.to + "</h2></div>";
+    h += '<div class="hero2"><div class="ph" data-img="' + f.from + '">' + slot(f.from) + '<div class="phn"><small>Start</small>' + f.from + '</div></div><div class="ph" data-img="' + l.to + '">' + slot(l.to) + '<div class="phn"><small>Finish</small>' + l.to + "</div></div></div>";
+    h += '<div class="tiles"><div class="tile"><div class="v">' + idxs.length + '</div><div class="l">stages</div></div>' + (have === idxs.length ? '<div class="tile"><div class="v">' + dist(tk) + '</div><div class="l">' + units + '</div></div><div class="tile"><div class="v">' + fmtDur(td) + '</div><div class="l">driving</div></div><div class="tile"><div class="v">' + r0(tu) + '</div><div class="l">m climbing</div></div>' : '<div class="tile"><div class="v">...</div><div class="l">loading routes</div></div>') + "</div>";
+    h += '<div class="card pad"><div class="sechead"><h3>Key stops</h3><span class="sub">tap a stage below to open it</span></div>' + idxs.map(function (i) {
+      var d = DAYS[i]; return '<div class="ks"><b>Stage ' + (i + 1) + "</b> " + d.from + " &rsaquo; " + d.via.join(", ") + " &rsaquo; <b>" + d.to + "</b></div>";
+    }).join("") + "</div>";
+    var way = idxs.slice(0, -1).map(function (i) { var p = PLACES[DAYS[i].to]; return p.lat + "," + p.lon; }).join("|"), a = PLACES[f.from], b = PLACES[l.to];
+    h += '<div class="acts">' + mapsBtn("https://www.google.com/maps/dir/?api=1&origin=" + a.lat + "," + a.lon + "&destination=" + b.lat + "," + b.lon + "&waypoints=" + way + "&travelmode=driving", "Open whole " + LEGS[leg].toLowerCase() + " in Google Maps") + "</div>";
+    h += '<div id="map"></div><div class="sub">Each colour is one stage. The big dots are the nights, the small dots are places worth knowing about.</div>';
+    h += '<div class="card prof"><div class="ttl"><span>Climb profile for all ' + idxs.length + " stages, metres</span><span>" + (have === idxs.length ? dist(tk) + " " + units : "") + '</span></div><div class="rd" id="rd"></div><div id="profwrap">' + (have === idxs.length ? "" : '<div class="sub" style="padding:20px 0">Loading...</div>') + '</div><div class="leg"><span><i style="background:var(--g0)"></i>flat to 2%</span><span><i style="background:var(--g1)"></i>2 to 4%</span><span><i style="background:var(--g2)"></i>4 to 7%</span><span><i style="background:var(--g3)"></i>steep</span></div></div>';
+    h += '<div class="sechead"><h3>Stages</h3></div>' + idxs.map(function (i) { return stageCard(DAYS[i], i, P, ex); }).join("");
     return h;
   }
   function afterStage() {
-    var day = DAYS[state.stage], r = routes[day.date];
+    var leg = state.legView, day = DAYS[state.stage], r = routes[day.date];
     if (map) { map.remove(); map = null; }
     var mel = $("map");
     if (!mel) return;
+    var days = leg ? legIdx(leg).map(function (i) { return DAYS[i]; }) : [day];
     if (typeof L === "undefined") { mel.innerHTML = '<div class="sub" style="padding:20px">The map could not load. Use Open in Google Maps above.</div>'; }
     else {
       map = L.map(mel, { scrollWheelZoom: false });
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 17, attribution: "&copy; OpenStreetMap contributors" }).addTo(map);
-      var line = r ? r.geom : day.stops.map(function (s) { return [s.lat, s.lon]; });
-      var pl = L.polyline(line, { color: "#0b6e8a", weight: 5, opacity: 0.9 }).addTo(map);
-      day.stops.forEach(function (s, k) { L.circleMarker([s.lat, s.lon], { radius: 6, color: "#14212b", weight: 2, fillColor: s.role === "stay" ? "#e08f45" : "#ffffff", fillOpacity: 1 }).addTo(map).bindTooltip(s.n, { permanent: day.stops.length <= 5, direction: "top" }); });
-      map.fitBounds(pl.getBounds(), { padding: [20, 20] });
+      var colors = ["#0b6e8a", "#c9473b", "#2f7d4f", "#a96400"], bounds = L.latLngBounds([]), drawn = {};
+      days.forEach(function (d, k) {
+        var rr = routes[d.date], A = PLACES[d.from], B = PLACES[d.to], line = rr ? rr.geom : [[A.lat, A.lon], [B.lat, B.lon]];
+        L.polyline(line, { color: leg ? colors[k % 4] : "#0b6e8a", weight: 5, opacity: 0.9 }).addTo(map);
+        line.forEach(function (pt) { bounds.extend(pt); });
+        d.via.forEach(function (n) { if (drawn[n]) return; drawn[n] = 1; var p = PLACES[n]; L.circleMarker([p.lat, p.lon], { radius: leg ? 4 : 6, color: "#14212b", weight: 2, fillColor: "#ffffff", fillOpacity: 1 }).addTo(map).bindTooltip(n, { permanent: !leg, direction: "top", offset: [0, -4] }); });
+        [[d.from, k === 0 ? "#6fcf97" : "#e08f45"], [d.to, "#e08f45"]].forEach(function (x) { if (drawn[x[0]]) return; drawn[x[0]] = 1; var p = PLACES[x[0]]; L.circleMarker([p.lat, p.lon], { radius: 8, color: "#14212b", weight: 2, fillColor: x[1], fillOpacity: 1 }).addTo(map).bindTooltip(x[0], { permanent: true, direction: "bottom", offset: [0, 6] }); });
+      });
+      map.fitBounds(bounds, { padding: [30, 30] });
     }
-    if (r && r.elev) {
-      var wrap = $("profwrap"), W = Math.max(300, wrap.clientWidth), p = profileSvg(r, day, W);
+    var tgt = leg ? legPseudo(leg) : (r && r.elev ? { r: r, day: day } : null);
+    if (tgt && $("profwrap")) {
+      var rr = tgt.r, wrap = $("profwrap"), W = Math.max(300, wrap.clientWidth), p = profileSvg(rr, tgt.day, W);
       wrap.innerHTML = p.svg;
       var svg = $("profsvg"), cur = $("cur"), rd = $("rd");
       var move = function (ev) {
         var rect = svg.getBoundingClientRect(), x = (ev.touches ? ev.touches[0].clientX : ev.clientX) - rect.left;
-        var f = Math.max(0, Math.min(1, (x - p.L) / p.pw)), idx = Math.round(f * (r.elev.length - 1)), km = f * r.dist;
-        var prev = r.elev[Math.max(0, idx - 1)], next = r.elev[Math.min(r.elev.length - 1, idx + 1)];
-        var grade = (next - prev) / (2 * (r.dist / (r.elev.length - 1)) * 1000) * 100;
+        var f = Math.max(0, Math.min(1, (x - p.L) / p.pw)), idx = Math.round(f * (rr.elev.length - 1)), km = f * rr.dist;
+        var prev = rr.elev[Math.max(0, idx - 1)], next = rr.elev[Math.min(rr.elev.length - 1, idx + 1)];
+        var grade = (next - prev) / (2 * (rr.dist / (rr.elev.length - 1)) * 1000) * 100;
         cur.setAttribute("x1", p.L + f * p.pw); cur.setAttribute("x2", p.L + f * p.pw); cur.style.display = "";
-        var near = day.stops.reduce(function (b, s, k) { return Math.abs(r.stopKm[k] - km) < Math.abs(r.stopKm[b] - km) ? k : b; }, 0);
-        rd.textContent = "km " + r0(km) + " · " + r0(r.elev[idx]) + " m · " + (grade >= 0 ? "+" : "") + grade.toFixed(1) + "% · near " + day.stops[near].n;
+        var near = p.seq.reduce(function (b, n) { return Math.abs(rr.pos[n] - km) < Math.abs(rr.pos[b] - km) ? n : b; }, p.seq[0]);
+        rd.textContent = dist(km) + " " + units + " · " + r0(rr.elev[idx]) + " m · " + (grade >= 0 ? "+" : "") + grade.toFixed(1) + "% · near " + near;
       };
       svg.addEventListener("pointermove", move); svg.addEventListener("pointerdown", move);
     }
   }
 
-  // ---------- facts ----------
-  function factCard(name, extra) {
-    var f = FACTS[name] || {};
-    var h = '<div class="card fact"><h3>' + name + (extra ? ' <span class="tag">' + extra + "</span>" : "") + "</h3>";
-    if (f.dyk) h += '<div class="dyk"><b>Did you know?</b>' + f.dyk + "</div>";
-    (f.hist || []).forEach(function (e) { h += '<div class="hist"><span class="era">' + e.era + "</span>" + e.t + (e.book ? '<div class="book">' + e.book + "</div>" : "") + "</div>"; });
-    return h + "</div>";
-  }
+  // ---------- facts tab ----------
   function factsView() {
-    var i = state.stage, day = DAYS[i], today = todayAms();
-    var h = '<div class="pills"><button class="pill" type="button" data-mode="stage" aria-pressed="' + (state.factsMode === "stage") + '">By stage</button><button class="pill" type="button" data-mode="mil" aria-pressed="' + (state.factsMode === "mil") + '">Military history timeline</button></div>';
-    if (state.factsMode === "mil") {
-      var items = [];
-      DAYS.forEach(function (d, k) { d.stops.forEach(function (s) { (FACTS[s.n] && FACTS[s.n].hist || []).forEach(function (e) { if (!items.some(function (x) { return x.t === e.t; })) items.push({ y: e.y, era: e.era, t: e.t, book: e.book, place: s.n, stage: k + 1 }); }); }); });
-      items.sort(function (a, b) { return a.y - b.y; });
-      h += '<div class="sub">Everything on the route, oldest first. Each is tied to a place we pass.</div><div class="card">' + items.map(function (e) {
-        return '<div class="tl"><div class="y">' + (e.y < 0 ? -e.y + " BC" : e.y) + '</div><div><span class="era">' + e.era + "</span>" + e.t + (e.book ? '<div class="book">' + e.book + "</div>" : "") + '<div class="w">' + e.place + " · stage " + e.stage + "</div></div></div>";
-      }).join("") + "</div>";
-      return h;
-    }
-    h += '<div class="pills" id="pills">' + DAYS.map(function (d, k) { return '<button class="pill" type="button" data-stage="' + k + '" aria-pressed="' + (k === i) + '">' + (k + 1) + ". " + d.from + "</button>"; }).join("") + "</div>";
-    h += '<div class="sub">' + (day.date === today ? "Today you are passing by:" : "Stage " + (i + 1) + ", " + fmtDate(day.date) + ", passing by:") + " " + day.stops.map(function (s) { return s.n; }).join(", ") + "</div>";
-    var seen = {};
-    day.stops.forEach(function (s) { if (!seen[s.n]) { seen[s.n] = 1; h += factCard(s.n, s.role === "stay" ? "overnight" : ""); } });
-    return h;
+    var i = state.stage, day = DAYS[i];
+    var h = pillsHtml(i);
+    h += '<div class="row"><div class="sub">' + (isToday(day) ? "Today you are passing by: " : "Stage " + (i + 1) + ", " + fmtDate(day.date) + ", passing by: ") + [day.from].concat(day.via, [day.to]).join(", ") + '</div><button class="pill" type="button" data-act="mil" aria-pressed="' + state.milOnly + '">Military history only</button></div>';
+    return h + placesSection(i, state.milOnly);
   }
 
   // ---------- shell ----------
   var TABS = [["overview", "Overview"], ["stages", "Stages"], ["weather", "Weather"], ["facts", "Facts"]];
+  function countText() {
+    var P = phase();
+    if (P.kind === "pre") { var n = dayDiff(todayISO(), DAYS[0].date); return n > 0 ? n + " days to go" : "Starts today"; }
+    if (P.kind === "post") return "Trip finished";
+    if (P.tomorrow) return "Tomorrow: stage " + (P.idx + 1);
+    return P.today ? "Stage " + (P.idx + 1) + " of " + DAYS.length + " today" : (DAYS[P.idx].leg === "ret" && DAYS[P.idx - 1] && DAYS[P.idx - 1].leg === "out" ? "Rest days in Almada" : "Next: stage " + (P.idx + 1));
+  }
   function render(soft) {
     var scrollY = window.scrollY, view = $("view");
     $("tabs").innerHTML = TABS.map(function (t) { return '<button class="tab" role="tab" type="button" data-tab="' + t[0] + '" aria-selected="' + (state.tab === t[0]) + '">' + t[1] + "</button>"; }).join("");
-    var diff = dayDiff(todayAms(), DAYS[0].date);
-    $("count").textContent = diff > 0 ? diff + " days to go" : (todayAms() > DAYS[DAYS.length - 1].date ? "Trip finished" : "On the road");
-    if (document.activeElement && document.activeElement.type === "time" && soft) return; // do not interrupt editing
+    $("count").textContent = countText();
+    $("unit").textContent = units === "km" ? "km · mi" : "mi · km";
+    if (document.activeElement && document.activeElement.type === "time" && soft) return;
     view.innerHTML = state.tab === "overview" ? overviewView() : state.tab === "stages" ? stageView() : state.tab === "weather" ? weatherView() : factsView();
     if (state.tab === "stages") afterStage();
+    Object.keys(PLACES).forEach(ensureImg);
+    hydrate(); spUI();
     if (soft) window.scrollTo(0, scrollY);
   }
   function go(tab) { state.tab = tab; try { history.replaceState(null, "", "#" + tab); } catch (e) {} render(); window.scrollTo(0, 0); }
 
   document.addEventListener("click", function (e) {
-    var t = e.target.closest("[data-tab],[data-stage],[data-mode],#refresh");
+    var t = e.target.closest("[data-tab],[data-stage],[data-act],[data-leg],[data-wxgo]");
     if (!t) return;
-    if (t.id === "refresh") { loadWx(); return; }
+    e.preventDefault();
+    var act = t.getAttribute("data-act");
+    if (act === "refresh") { loadWx(); return; }
+    if (act === "unit") { units = units === "km" ? "mi" : "km"; store("units", units); render(true); return; }
+    if (act === "listen") { spToggle(); return; }
+    if (act === "stopsp") { spStop(); return; }
+    if (act === "more") { state.open[state.stage] = !state.open[state.stage]; render(true); return; }
+    if (act === "mil") { state.milOnly = !state.milOnly; render(true); return; }
+    if (t.hasAttribute("data-wxgo")) {
+      var dt = t.getAttribute("data-wxgo"); state.wxOpen = dt; state.tab = "weather"; try { history.replaceState(null, "", "#weather"); } catch (x) {}
+      render(); state.wxOpen = null;
+      var n = document.querySelector('details.day[data-date="' + dt + '"]'); if (n) n.scrollIntoView(); else window.scrollTo(0, 0);
+      return;
+    }
+    if (t.hasAttribute("data-leg")) { state.legView = t.getAttribute("data-leg"); if (state.tab === "overview") go("stages"); else { render(); window.scrollTo(0, 0); } return; }
     if (t.hasAttribute("data-tab")) { go(t.getAttribute("data-tab")); return; }
-    if (t.hasAttribute("data-mode")) { state.factsMode = t.getAttribute("data-mode"); render(); return; }
     if (t.hasAttribute("data-stage")) {
-      state.stage = +t.getAttribute("data-stage");
-      store("stage", state.stage);
-      if (state.tab === "overview") { go("stages"); } else render();
+      state.stage = +t.getAttribute("data-stage"); state.legView = null;
+      if (state.tab !== "stages") go("stages"); else { render(); window.scrollTo(0, 0); }
     }
   });
   document.addEventListener("change", function (e) {
     var t = e.target;
+    if (t && t.hasAttribute && t.hasAttribute("data-spot")) {
+      var p = t.getAttribute("data-spot").split("-"), s = load("spot-" + p[0]) || {};
+      s[p[1]] = t.checked; store("spot-" + p[0], s); return;
+    }
     if (!t || t.type !== "time") return;
     var h = parseTime(t.value);
     if (h == null) return;
@@ -624,18 +1135,18 @@ footer { color: var(--muted); font-size: 0.78rem; display: flex; flex-direction:
     store("dep-" + date, h); render();
   });
   window.addEventListener("hashchange", function () { var h = location.hash.slice(1); if (TABS.some(function (t) { return t[0] === h; }) && h !== state.tab) { state.tab = h; render(); } });
-  window.addEventListener("resize", function () { if (state.tab === "stages") { var r = routes[DAYS[state.stage].date]; if (r && r.elev) afterStage(); } });
+  window.addEventListener("resize", function () { if (state.tab === "stages") afterStage(); });
+  try { if (spOk()) speechSynthesis.onvoiceschanged = function () {}; } catch (e) {}
 
   // ---------- start ----------
-  var today = todayAms(), idx = DAYS.findIndex(function (d) { return d.date >= today; });
-  state.stage = idx < 0 ? 0 : idx;
+  state.stage = phase().idx;
   var h0 = location.hash.slice(1);
   if (TABS.some(function (t) { return t[0] === h0; })) state.tab = h0;
   var cw = load(WX_KEY); if (cw) Object.keys(cw).forEach(function (k) { wx[k] = cw[k]; });
   render();
   loadRoutes();
   loadWx();
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) loadWx(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { loadWx(); render(true); } });
 })();
 </script>
 </body>
