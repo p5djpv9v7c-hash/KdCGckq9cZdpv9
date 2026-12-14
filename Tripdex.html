@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lisbon trip">
+<meta name="theme-color" content="#0e171d">
+<title>Lisbon trip</title>
+<style>
+/* Layout: a header with countdown and refresh, then one collapsible card per driving day; each stop shows weather at your arrival hour, with notes and kid facts underneath. */
+:root {
+  --bg: #eef2f5; --surface: #ffffff; --surface-2: #e4eaef; --fg: #14212b; --muted: #566672; --line: #d3dce3;
+  --accent: #0b6e8a; --warn: #a96400; --bad: #b3261e; --ice: #2b5fb8; --ok: #2f7d4f;
+  --warn-bg: #fbeed5; --bad-bg: #f9dedc; --ice-bg: #dfe9fa; --ok-bg: #dff1e5;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e171d; --surface: #16232c; --surface-2: #1d2e39; --fg: #e6eef3; --muted: #93a6b3; --line: #2a3d4a;
+    --accent: #5cc3e0; --warn: #f2b45a; --bad: #ff8a80; --ice: #8db4ff; --ok: #6fcf97;
+    --warn-bg: #3a2d14; --bad-bg: #3e1d1b; --ice-bg: #1b2a47; --ok-bg: #173325;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 15px; line-height: 1.45; -webkit-text-size-adjust: 100%;
+  padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+.wrap { max-width: 760px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-direction: column; gap: 14px; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 8px 12px; }
+h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; }
+.sub { color: var(--muted); font-size: 0.85rem; }
+button, input { font: inherit; color: var(--fg); }
+button { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; min-height: 40px; font-weight: 600; cursor: pointer; }
+button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+a { color: var(--accent); }
+.banner { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--surface); font-size: 0.88rem; }
+.banner.err { background: var(--bad-bg); border-color: var(--bad); }
+.banner.info { background: var(--ice-bg); border-color: var(--ice); }
+.day { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.day > summary { list-style: none; cursor: pointer; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.day > summary::-webkit-details-marker { display: none; }
+.dh { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; align-items: baseline; }
+.dh h2 { font-size: 1.08rem; margin: 0; }
+.dh .date { color: var(--muted); font-size: 0.85rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 0.75rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); white-space: nowrap; }
+.chip.warn { background: var(--warn-bg); color: var(--warn); }
+.chip.bad { background: var(--bad-bg); color: var(--bad); }
+.chip.ice { background: var(--ice-bg); color: var(--ice); }
+.chip.ok { background: var(--ok-bg); color: var(--ok); }
+.ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 0 14px 12px; color: var(--muted); font-size: 0.85rem; }
+.ctl input[type=time] { background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 36px; }
+ol.stops { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.stop { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 4px 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.stop:last-child { border-bottom: 0; }
+.stop.stay { background: var(--surface-2); }
+.when { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); padding-top: 1px; }
+.name { font-weight: 700; }
+.tag { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin-left: 6px; }
+.m { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-variant-numeric: tabular-nums; font-size: 0.88rem; }
+.m span { white-space: nowrap; }
+.m .k { color: var(--muted); }
+.hot { color: var(--warn); font-weight: 700; }
+.hotter { color: var(--bad); font-weight: 700; }
+.cold { color: var(--ice); font-weight: 700; }
+.sky { color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
+.fl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.more { margin-top: 8px; }
+.more summary { cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--accent); }
+.more p { margin: 6px 0 0; font-size: 0.88rem; }
+.more .kid { background: var(--ok-bg); border-radius: 8px; padding: 8px 10px; }
+.more .links { color: var(--muted); font-size: 0.82rem; }
+footer { color: var(--muted); font-size: 0.78rem; display: flex; flex-direction: column; gap: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Lisbon trip</h1>
+      <div class="sub" id="count"></div>
+    </div>
+    <button id="refresh" type="button">Refresh weather</button>
+  </header>
+  <div id="status" class="sub"></div>
+  <div id="banner"></div>
+  <div id="days" style="display:flex;flex-direction:column;gap:14px"></div>
+  <footer>
+    <div>Weather: Open-Meteo, hourly, in Celsius and km/h. It looks about 16 days ahead, so later days fill in as they get closer. Rain and gusts use the 3 hours around your arrival hour. Frost risk means 2°C or lower, ice risk adds rain, fog or freezing drizzle.</div>
+    <div>Times are the local clock at each stop. Change the departure time on a day and the arrival hours move with it. Stop notes marked "confirm" are not checked yet.</div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Edit this list to change the trip. h = planned arrival hour (local clock) if you leave at 09:00.
+  var DAYS = [
+    { date: "2026-12-19", title: "Houten to Chambord", stops: [
+      { n: "Houten", lat: 52.03, lon: 5.17, h: 9, role: "start", note: "Home. Leave around 09:00." },
+      { n: "Brussels", lat: 50.85, lon: 4.35, h: 11, kid: "The Atomium is a model of an iron crystal, made 165 billion times bigger." },
+      { n: "Arras", lat: 50.29, lon: 2.78, h: 13, kid: "Tunnels under the town (the Wellington Quarry) sheltered thousands of soldiers before the 1917 Battle of Arras." },
+      { n: "Etampes", lat: 48.43, lon: 2.16, h: 15, note: "Leg stretch for people and dogs." },
+      { n: "Chambord", lat: 47.62, lon: 1.52, h: 17, role: "stay", note: "Overnight: Parking P2, about 12 to 15 euro per 24 hours (confirm on arrival). Backup: the Tour-en-Sologne aire.",
+        kid: "The famous staircase has two spirals, so two people can climb without meeting. The park is ringed by a 32 km wall." }
+    ]},
+    { date: "2026-12-20", title: "Chambord to Zarautz", stops: [
+      { n: "Chambord", lat: 47.62, lon: 1.52, h: 9, role: "start", note: "Dogs: not checked for the château itself, the grounds are good for a morning walk." },
+      { n: "Poitiers", lat: 46.58, lon: 0.34, h: 11, kid: "Futuroscope, a film and technology park, is just north of town." },
+      { n: "Bordeaux", lat: 44.84, lon: -0.58, h: 14, kid: "The Miroir d'eau is a huge shallow reflecting pool that sometimes fills with mist." },
+      { n: "Bayonne", lat: 43.49, lon: -1.47, h: 16, kid: "Famous for chocolate and cured ham." },
+      { n: "Zarautz", lat: 43.28, lon: -2.17, h: 17, role: "stay", note: "Gran Camping Zarautz (booked and confirmed).",
+        kid: "Zarautz has one of the longest beaches in the Basque Country and is a surf town. The local white wine, txakoli, is poured from a great height." }
+    ]},
+    { date: "2026-12-21", title: "Zarautz to Merida", stops: [
+      { n: "Zarautz", lat: 43.28, lon: -2.17, h: 9, role: "start" },
+      { n: "Burgos", lat: 42.34, lon: -3.70, h: 12, note: "High plateau, so colder than the coast.", kid: "The cathedral is a UNESCO site and holds the tomb of El Cid, a legendary knight." },
+      { n: "Valladolid", lat: 41.65, lon: -4.72, h: 14, kid: "Christopher Columbus died here in 1506." },
+      { n: "Salamanca", lat: 40.97, lon: -5.66, h: 15, kid: "Look for the little frog carved on the old university front. Finding it is said to bring luck." },
+      { n: "Bejar", lat: 40.39, lon: -5.77, h: 16, note: "Mountain town, snow possible in winter." },
+      { n: "Caceres", lat: 39.47, lon: -6.37, h: 17, note: "Medieval walled old town, UNESCO." },
+      { n: "Merida", lat: 38.92, lon: -6.34, h: 18, role: "stay", note: "Camping-Car Park aire, about 12 euro per 24 hours. Dogs: not confirmed on its page, Park4Night says pets are allowed (confirm). The Roman theatre, amphitheatre and circus are about 2 km away.",
+        kid: "Gladiators fought in the Roman amphitheatre about 2,000 years ago." }
+    ]},
+    { date: "2026-12-22", title: "Merida to Almada", stops: [
+      { n: "Merida", lat: 38.92, lon: -6.34, h: 9, role: "start", note: "The Roman bridge over the Guadiana is about 800 m long." },
+      { n: "Elvas", lat: 38.88, lon: -7.16, h: 10, kid: "A star-shaped fortress town on the Spanish border, with UNESCO status." },
+      { n: "Evora", lat: 38.57, lon: -7.91, h: 11, kid: "The Chapel of Bones is decorated with human bones." },
+      { n: "Almada", lat: 38.68, lon: -9.16, h: 13, role: "stay", note: "Airbnb for 8 nights. Parking: check the zone first. Blue zone about 0.55 euro per day or 2.15 per week, green zone about 3.30 per day or 13.10 per week (WeMob, EasyPark). Van height and fit not checked.",
+        kid: "The Cristo Rei statue in Almada looks across the Tagus to Lisbon." }
+    ]},
+    { date: "2026-12-30", title: "Almada to Salamanca", stops: [
+      { n: "Almada", lat: 38.68, lon: -9.16, h: 9, role: "start" },
+      { n: "Evora", lat: 38.57, lon: -7.91, h: 10 },
+      { n: "Merida", lat: 38.92, lon: -6.34, h: 12, note: "Good place for lunch and a dog walk by the Roman bridge." },
+      { n: "Caceres", lat: 39.47, lon: -6.37, h: 13 },
+      { n: "Salamanca", lat: 40.97, lon: -5.66, h: 16, role: "stay", note: "Campsite booked and confirmed for 30 to 31 Dec.", kid: "Look for the carved frog on the university front." }
+    ]},
+    { date: "2026-12-31", title: "Salamanca to Zarautz", stops: [
+      { n: "Salamanca", lat: 40.97, lon: -5.66, h: 9, role: "start", note: "Plaza Mayor is a good morning stop." },
+      { n: "Valladolid", lat: 41.65, lon: -4.72, h: 10 },
+      { n: "Burgos", lat: 42.34, lon: -3.70, h: 12 },
+      { n: "Vitoria-Gasteiz", lat: 42.85, lon: -2.67, h: 13, note: "Capital of the Basque Country." },
+      { n: "Zarautz", lat: 43.28, lon: -2.17, h: 15, role: "stay", note: "Gran Camping Zarautz (booked and confirmed). New Year's Eve." }
+    ]},
+    { date: "2027-01-01", title: "Zarautz to Tour-en-Sologne", stops: [
+      { n: "Zarautz", lat: 43.28, lon: -2.17, h: 9, role: "start" },
+      { n: "Bordeaux", lat: 44.84, lon: -0.58, h: 12 },
+      { n: "Poitiers", lat: 46.58, lon: 0.34, h: 15 },
+      { n: "Tour-en-Sologne", lat: 47.52, lon: 1.46, h: 17, role: "stay", note: "Aire near Chambord and Cheverny (confirm services).",
+        kid: "Cheverny castle is said to have inspired Captain Haddock's home in Tintin, Marlinspike Hall." }
+    ]},
+    { date: "2027-01-02", title: "Tour-en-Sologne to Houten", stops: [
+      { n: "Tour-en-Sologne", lat: 47.52, lon: 1.46, h: 9, role: "start" },
+      { n: "Etampes", lat: 48.43, lon: 2.16, h: 11 },
+      { n: "Arras", lat: 50.29, lon: 2.78, h: 13 },
+      { n: "Brussels", lat: 50.85, lon: 4.35, h: 15 },
+      { n: "Houten", lat: 52.03, lon: 5.17, h: 16, role: "stay", note: "Home." }
+    ]}
+  ];
+
+  var VARS = "temperature_2m,precipitation_probability,precipitation,cloud_cover,wind_speed_10m,wind_gusts_10m,weather_code";
+  var GUST_WARN = 55, GUST_BAD = 75;
+  var CODE = { 0: "Clear", 1: "Mostly clear", 2: "Partly cloudy", 3: "Overcast", 45: "Fog", 48: "Freezing fog", 51: "Light drizzle", 53: "Drizzle", 55: "Heavy drizzle", 56: "Freezing drizzle", 57: "Freezing drizzle",
+    61: "Light rain", 63: "Rain", 65: "Heavy rain", 66: "Freezing rain", 67: "Freezing rain", 71: "Light snow", 73: "Snow", 75: "Heavy snow", 77: "Snow grains", 80: "Showers", 81: "Showers", 82: "Heavy showers", 85: "Snow showers", 86: "Snow showers", 95: "Thunderstorm", 96: "Thunderstorm", 99: "Thunderstorm" };
+  var ICE = [45, 48, 56, 57, 66, 67], SNOW = [71, 73, 75, 77, 85, 86];
+  var CACHE = "lisbonTripWx2";
+
+  var wx = {};       // date -> { at: ms, data: [per stop hourly] }
+  var msgs = {};     // date -> message when no data
+  var el = function (id) { return document.getElementById(id); };
+
+  function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function load(k) { try { var s = localStorage.getItem(k); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+
+  function todayAms() {
+    var p = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    return p;
+  }
+  function dayDiff(a, b) { return Math.round((new Date(b + "T12:00:00Z") - new Date(a + "T12:00:00Z")) / 86400000); }
+  function addDays(iso, n) { var d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function fmtDate(iso) { return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function fmtTime(h) { var t = Math.round(h * 4) / 4; var hh = Math.floor(t) % 24, mm = Math.round((t - Math.floor(t)) * 60); return pad(hh) + ":" + pad(mm); }
+  function dep(day) { var v = load("dep-" + day.date); return typeof v === "number" ? v : 9; }
+  function depStr(h) { return fmtTime(h); }
+  function parseTime(s) { var m = /^(\d{1,2}):(\d{2})/.exec(s || ""); return m ? (+m[1] + m[2] / 60) : null; }
+  function r0(x) { return x == null ? "-" : Math.round(x); }
+  function nums(a, i, j) { var o = []; for (var k = Math.max(0, i); k <= Math.min(a.length - 1, j); k++) if (a[k] != null) o.push(a[k]); return o; }
+  function mx(a) { return a.length ? Math.max.apply(null, a) : null; }
+  function mn(a) { return a.length ? Math.min.apply(null, a) : null; }
+  function sm(a) { return a.reduce(function (s, x) { return s + x; }, 0); }
+
+  function analyse(stop, h, depart) {
+    var eta = stop.h + (depart - 9);
+    var i = Math.max(0, Math.min(h.temperature_2m.length - 1, Math.round(eta)));
+    var temp = h.temperature_2m[i];
+    var codes = nums(h.weather_code, i - 1, i + 1);
+    var pr = sm(nums(h.precipitation, i - 1, i + 1));
+    var tmin = mn(nums(h.temperature_2m, i - 1, i + 1));
+    var cloud = h.cloud_cover[i];
+    var frost = temp != null && temp <= 0 ? "Frost" : (temp != null && temp <= 2 && cloud != null && cloud < 40 ? "Frost risk" : "");
+    var ice = tmin != null && tmin <= 2 && (pr > 0.1 || codes.some(function (c) { return ICE.indexOf(c) >= 0; }));
+    var snow = codes.some(function (c) { return SNOW.indexOf(c) >= 0; });
+    return { eta: eta, temp: temp, cloud: cloud, wind: h.wind_speed_10m[i], gust: mx(nums(h.wind_gusts_10m, i - 1, i + 1)),
+      pp: mx(nums(h.precipitation_probability, i - 1, i + 1)), pr: pr, sky: CODE[h.weather_code[i]] || "", frost: frost, ice: ice, snow: snow,
+      low: mn(nums(h.temperature_2m, 20, 32)) };
+  }
+
+  function stopHtml(stop, d) {
+    var cls = "stop" + (stop.role === "stay" ? " stay" : "");
+    var when = d ? fmtTime(d.eta) : fmtTime(stop.h);
+    var h = '<li class="' + cls + '"><div class="when">' + when + '</div><div><div><span class="name">' + stop.n + '</span>' +
+      (stop.role === "stay" ? '<span class="tag">overnight</span>' : (stop.role === "start" ? '<span class="tag">start</span>' : "")) + "</div>";
+    if (d) {
+      var rainCls = d.pr >= 5 ? "hotter" : (d.pp >= 60 || d.pr >= 2 ? "hot" : "");
+      var gustCls = d.gust >= GUST_BAD ? "hotter" : (d.gust >= GUST_WARN ? "hot" : "");
+      h += '<div class="m"><span class="' + (d.temp <= 0 ? "cold" : "") + '">' + r0(d.temp) + "°</span>" +
+        '<span class="' + rainCls + '"><span class="k">rain</span> ' + r0(d.pp) + "% " + (Math.round(d.pr * 10) / 10) + " mm</span>" +
+        '<span><span class="k">cloud</span> ' + r0(d.cloud) + "%</span>" +
+        "<span><span class=\"k\">wind</span> " + r0(d.wind) + " km/h</span>" +
+        '<span class="' + gustCls + '"><span class="k">gusts</span> ' + r0(d.gust) + "</span></div>";
+      h += '<div class="sky">' + d.sky + (stop.role === "stay" && d.low != null ? " · night low " + r0(d.low) + "°" : "") + "</div>";
+      var fl = [];
+      if (d.ice) fl.push('<span class="chip ice">Ice risk</span>'); else if (d.frost) fl.push('<span class="chip ice">' + d.frost + "</span>");
+      if (d.snow) fl.push('<span class="chip ice">Snow</span>');
+      if (stop.role === "stay" && d.low != null && d.low <= 0) fl.push('<span class="chip ice">Frost tonight</span>');
+      if (d.gust >= GUST_BAD) fl.push('<span class="chip bad">Strong gusts</span>'); else if (d.gust >= GUST_WARN) fl.push('<span class="chip warn">Gusty</span>');
+      if (d.pr >= 5) fl.push('<span class="chip bad">Heavy rain</span>'); else if (d.pp >= 60 || d.pr >= 2) fl.push('<span class="chip warn">Rain likely</span>');
+      if (fl.length) h += '<div class="fl">' + fl.join("") + "</div>";
+    }
+    var links = '<a href="https://www.windy.com/' + stop.lat + "/" + stop.lon + "?" + stop.lat + "," + stop.lon + ',9" target="_blank" rel="noopener">Windy</a> · ' +
+      '<a href="https://www.google.com/maps/search/?api=1&query=' + stop.lat + "," + stop.lon + '" target="_blank" rel="noopener">Map</a>';
+    if (stop.note || stop.kid || true) {
+      h += '<details class="more"><summary>Details</summary>' + (stop.note ? "<p>" + stop.note + "</p>" : "") +
+        (stop.kid ? '<p class="kid">For the kids: ' + stop.kid + "</p>" : "") + '<p class="links">' + links + "</p></details>";
+    }
+    return h + "</div></li>";
+  }
+
+  function dayHtml(day, openIt) {
+    var depart = dep(day);
+    var w = wx[day.date];
+    var rows = day.stops.map(function (s, k) { return w ? analyse(s, w.data[k], depart) : null; });
+    var chips = "";
+    if (w) {
+      var okRows = rows.filter(Boolean);
+      var low = mn(okRows.map(function (d) { return d.temp; }));
+      var pp = mx(okRows.map(function (d) { return d.pp; }));
+      var gust = mx(okRows.map(function (d) { return d.gust; }));
+      var rain = mx(okRows.map(function (d) { return d.pr; }));
+      var ice = okRows.some(function (d) { return d.ice; }), snow = okRows.some(function (d) { return d.snow; });
+      chips = '<span class="chip">Coldest ' + r0(low) + "°</span>" +
+        '<span class="chip' + (pp >= 60 ? " warn" : "") + '">Rain up to ' + r0(pp) + "%</span>" +
+        '<span class="chip' + (rain >= 5 ? " bad" : (rain >= 2 ? " warn" : "")) + '">Wettest ' + (Math.round(rain * 10) / 10) + " mm</span>" +
+        '<span class="chip' + (gust >= GUST_BAD ? " bad" : (gust >= GUST_WARN ? " warn" : "")) + '">Gusts ' + r0(gust) + " km/h</span>" +
+        (ice ? '<span class="chip ice">Ice risk</span>' : "") + (snow ? '<span class="chip ice">Snow</span>' : "");
+    } else {
+      chips = '<span class="chip">' + (msgs[day.date] || "No forecast yet") + "</span>";
+    }
+    var h = '<details class="day" data-date="' + day.date + '"' + (openIt ? " open" : "") + '><summary><div class="dh"><h2>' + day.title + '</h2><span class="date">' + fmtDate(day.date) + "</span></div>" +
+      '<div class="chips">' + chips + "</div></summary>" +
+      '<div class="ctl"><label for="dep-' + day.date + '">Leave at</label><input type="time" id="dep-' + day.date + '" data-date="' + day.date + '" value="' + depStr(depart) + '" step="900"><span>Arrival times follow this.</span></div>' +
+      '<ol class="stops">' + day.stops.map(function (s, k) { return stopHtml(s, rows[k]); }).join("") + "</ol></details>";
+    return h;
+  }
+
+  function render() {
+    var today = todayAms();
+    var first = DAYS.findIndex(function (d) { return d.date >= today; });
+    var openIdx = first < 0 ? 0 : first;
+    var scrollY = window.scrollY;
+    var openSet = {};
+    document.querySelectorAll("details.day").forEach(function (n) { if (n.open) openSet[n.getAttribute("data-date")] = true; });
+    var hadAny = Object.keys(openSet).length > 0;
+    el("days").innerHTML = DAYS.map(function (d, i) { return dayHtml(d, hadAny ? !!openSet[d.date] : i === openIdx); }).join("");
+    window.scrollTo(0, scrollY);
+    var diff = dayDiff(today, DAYS[0].date);
+    el("count").textContent = diff > 0 ? diff + " days until we leave, " + fmtDate(DAYS[0].date) : (today > DAYS[DAYS.length - 1].date ? "Trip finished" : "On the road");
+  }
+
+  function setStatus(txt) { el("status").textContent = txt; }
+
+  function fetchDay(day) {
+    var today = todayAms();
+    var ahead = dayDiff(today, day.date);
+    if (ahead > 14) { msgs[day.date] = "Forecast opens " + fmtDate(addDays(day.date, -14)); return Promise.resolve("range"); }
+    var lat = day.stops.map(function (s) { return s.lat; }).join(",");
+    var lon = day.stops.map(function (s) { return s.lon; }).join(",");
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&hourly=" + VARS +
+      "&start_date=" + day.date + "&end_date=" + addDays(day.date, 1) + "&timezone=auto";
+    return fetch(url).then(function (r) {
+      return r.json().then(function (j) {
+        if (!r.ok) { var e = new Error(j && j.reason ? j.reason : "HTTP " + r.status); e.range = true; throw e; }
+        var arr = Array.isArray(j) ? j : [j];
+        wx[day.date] = { at: Date.now(), data: arr.map(function (x) { return x.hourly; }) };
+        return "ok";
+      });
+    });
+  }
+
+  function loadAll() {
+    el("banner").innerHTML = "";
+    setStatus("Loading forecast...");
+    var fails = 0, oks = 0;
+    return Promise.all(DAYS.map(function (day) {
+      return fetchDay(day).then(function (s) { if (s === "ok") oks++; }).catch(function (e) {
+        if (e && e.range) msgs[day.date] = "Not in forecast range yet"; else { fails++; msgs[day.date] = "Could not load"; }
+      });
+    })).then(function () {
+      if (oks) {
+        var saved = {}; Object.keys(wx).forEach(function (k) { saved[k] = wx[k]; });
+        store(CACHE, saved);
+        setStatus("Updated " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
+      } else if (fails) {
+        var c = load(CACHE), newest = 0;
+        if (c) { Object.keys(c).forEach(function (k) { if (!wx[k]) wx[k] = c[k]; newest = Math.max(newest, c[k].at); }); }
+        setStatus(newest ? "Offline. Showing saved forecast from " + new Date(newest).toLocaleString("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "Could not load the forecast.");
+        el("banner").innerHTML = '<div class="banner err">Could not reach the weather service. Check your signal and tap Refresh weather. Each stop has a Windy link under Details.</div>';
+      } else {
+        setStatus("No days are in the forecast range yet.");
+      }
+      render();
+    });
+  }
+
+  document.addEventListener("change", function (e) {
+    var t = e.target;
+    if (t && t.type === "time" && t.getAttribute("data-date")) {
+      var h = parseTime(t.value);
+      if (h != null) { store("dep-" + t.getAttribute("data-date"), h); render(); }
+    }
+  });
+  el("refresh").addEventListener("click", loadAll);
+
+  // Show saved data straight away, then refresh.
+  var c0 = load(CACHE);
+  if (c0) { Object.keys(c0).forEach(function (k) { wx[k] = c0[k]; }); }
+  render();
+  loadAll();
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) loadAll(); });
+})();
+</script>
+</body>
+</html>
