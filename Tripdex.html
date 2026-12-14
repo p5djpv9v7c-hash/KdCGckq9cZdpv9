@@ -19,7 +19,7 @@
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0e171d; --surface: #16232c; --surface-2: #1d2e39; --fg: #e6eef3; --muted: #93a6b3; --line: #2a3d4a;
     --accent: #5cc3e0; --warn: #f2b45a; --bad: #ff8a80; --ice: #8db4ff; --ok: #6fcf97;
     --warn-bg: #3a2d14; --bad-bg: #3e1d1b; --ice-bg: #1b2a47; --ok-bg: #173325; --accent-bg: #163240; --peach-bg: #3a2219; --peach-fg: #f2b9a0; --maps-bg: #14301e; --maps-fg: #81c995; --night: #a5adff; --night-bg: #1c2040; --night-line: #343a73;
@@ -27,6 +27,14 @@
     --banner: #0a1217; --banner-fg: #e6eef3; --banner-mut: #7f95a3;
     color-scheme: dark;
   }
+}
+:root[data-theme="dark"] {
+    --bg: #0e171d; --surface: #16232c; --surface-2: #1d2e39; --fg: #e6eef3; --muted: #93a6b3; --line: #2a3d4a;
+    --accent: #5cc3e0; --warn: #f2b45a; --bad: #ff8a80; --ice: #8db4ff; --ok: #6fcf97;
+    --warn-bg: #3a2d14; --bad-bg: #3e1d1b; --ice-bg: #1b2a47; --ok-bg: #173325; --accent-bg: #163240; --peach-bg: #3a2219; --peach-fg: #f2b9a0; --maps-bg: #14301e; --maps-fg: #81c995; --night: #a5adff; --night-bg: #1c2040; --night-line: #343a73;
+    --g0: #5fa56e; --g1: #c9a63f; --g2: #cf7a36; --g3: #d6584c;
+    --banner: #0a1217; --banner-fg: #e6eef3; --banner-mut: #7f95a3;
+    color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -233,13 +241,33 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
 .ki { display: inline-flex; vertical-align: -4px; margin-right: 6px; }
 .ki svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .mgrid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.gear { background: none; border: 1px solid var(--banner-mut); color: var(--banner-fg); border-radius: 999px; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.gear[aria-expanded=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.set { position: absolute; right: max(16px, env(safe-area-inset-right, 0px)); top: 100%; margin-top: 6px; width: min(320px, calc(100vw - 32px)); background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.28); padding: 8px 14px; z-index: 30; }
+.set .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-weight: 600; }
+.set .row + .row { border-top: 1px solid var(--line); }
+.set .seg { border-color: var(--line); }
+.set .seg button { color: var(--muted); }
+.set .seg button[aria-pressed=true] { color: #fff; }
+.top { position: sticky; }
+.seg { display: inline-flex; border: 1px solid var(--banner-mut); border-radius: 999px; padding: 2px; }
+.seg button { background: none; border: 0; color: var(--banner-mut); font-weight: 700; font-size: 0.78rem; padding: 3px 12px; border-radius: 999px; min-height: 28px; cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--accent); color: #fff; }
+.pillbar { position: sticky; top: var(--topH, 100px); z-index: 15; background: var(--bg); margin: 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 8px max(16px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--line); }
+.pill.spy { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+a.stage[id] { scroll-margin-top: calc(var(--topH, 100px) + 64px); }
 @media (max-width: 420px) { .mbox b { font-size: 0.95rem; } .place { grid-template-columns: 64px minmax(0, 1fr); } .place .thumb { width: 64px; height: 64px; } }
 @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
 </style>
 </head>
 <body>
 <div class="top"><div class="topin">
-  <div class="brand"><h1>Lisbon trip</h1><div class="r"><span class="cnt" id="count"></span><button class="unit" id="unit" type="button" data-act="unit" aria-label="Switch between kilometres and miles"></button></div></div>
+  <div class="brand"><h1>Lisbon trip</h1><div class="r"><span class="cnt" id="count"></span><button class="gear" id="gear" type="button" data-act="settings" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></div>
+  <div class="set" id="set" hidden>
+  <div class="row"><span>Distance</span><div class="seg" role="group" aria-label="Distance"><button type="button" data-act="pref" data-key="units" data-v="km">km</button><button type="button" data-act="pref" data-key="units" data-v="mi">mi</button></div></div>
+  <div class="row"><span>Temperature</span><div class="seg" role="group" aria-label="Temperature"><button type="button" data-act="pref" data-key="tu" data-v="C">&deg;C</button><button type="button" data-act="pref" data-key="tu" data-v="F">&deg;F</button></div></div>
+  <div class="row"><span>Theme</span><div class="seg" role="group" aria-label="Theme"><button type="button" data-act="pref" data-key="theme" data-v="auto">Auto</button><button type="button" data-act="pref" data-key="theme" data-v="light">Light</button><button type="button" data-act="pref" data-key="theme" data-v="dark">Dark</button></div></div>
+</div>
   <div class="tabs" role="tablist" id="tabs"></div>
 </div></div>
 <div class="wrap">
@@ -386,7 +414,7 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
           { p: "Almada", t: "The Cristo Rei statue, built in 1959, looks across the Tagus to Lisbon. It was built partly as thanks that Portugal stayed out of the Second World War. The big red bridge is the 25 de Abril bridge, named after the Carnation Revolution of 1974, when soldiers ended a dictatorship and people put carnations in the gun barrels." }
         ],
         spot: ["The border from Spain to Portugal, with no checkpoint", "A cork oak with a painted number", "A hilltop castle or fortress", "The Cristo Rei statue", "The big red bridge over the Tagus"] } },
-    { date: "2026-12-30", leg: "ret", from: "Almada", to: "Salamanca", est: 570, anchors: ["Mérida"],
+    { date: "2026-12-30", leg: "ret", from: "Almada", to: "Salamanca", est: 570,
       via: ["Évora", "Mérida", "Cáceres", "Béjar"],
       vnotes: { "Mérida": "Good place for lunch and a dog walk by the Roman bridge.", "Béjar": "Mountain town, snow possible in winter." },
       wx: [["Almada", 9], ["Évora", 10], ["Mérida", 12], ["Cáceres", 13], ["Salamanca", 16]],
@@ -504,6 +532,15 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
     return 2 * R * Math.asin(Math.min(1, Math.sqrt(x)));
   }
   var units = load("units") === "mi" ? "mi" : "km";
+  var tu = load("tu") === "F" ? "F" : "C";
+  var theme = load("theme") === "light" || load("theme") === "dark" ? load("theme") : "auto";
+  function applyTheme() {
+    var el = document.documentElement;
+    if (theme === "auto") el.removeAttribute("data-theme"); else el.setAttribute("data-theme", theme);
+  }
+  applyTheme();
+  document.addEventListener("click", function (e) { var sp = $("set"); if (sp && !sp.hidden && !e.target.closest(".set") && !e.target.closest("#gear")) { sp.hidden = true; $("gear").setAttribute("aria-expanded", "false"); } });
+  function tmp(c) { return r0(tu === "F" ? c * 9 / 5 + 32 : c); }
   function dist(km) { return units === "mi" ? Math.round(km * KM_MI) : Math.round(km); }
   function wind(kmh) { return kmh == null ? "-" : (units === "mi" ? Math.round(kmh * KM_MI) : Math.round(kmh)); }
   function windU() { return units === "mi" ? "mph" : "km/h"; }
@@ -715,7 +752,7 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
     if (i >= DAYS.length - 1) return "";
     var day = DAYS[i], d = dayWx(day), na = !d;
     function nb(l, v, u, cls) { return '<div class="mbox ' + (na ? "na" : (cls || "")) + '"><div class="l">' + l + "</div><b>" + (na ? "-" : v) + "</b><small>" + (na ? "" : (u || "")) + "</small></div>"; }
-    var boxes = '<div class="mgrid3">' + (d ? nb("Low", r0(d.night) + "°", "overnight", d.night <= 0 ? "ice" : "") + nb("Rain", r0(d.nightPP) + "%", "chance", d.nightPP >= 60 ? "warn" : "") +
+    var boxes = '<div class="mgrid3">' + (d ? nb("Low", tmp(d.night) + "°", "overnight", d.night <= 0 ? "ice" : "") + nb("Rain", r0(d.nightPP) + "%", "chance", d.nightPP >= 60 ? "warn" : "") +
       nb("Wind", wind(d.nightWind), "gust " + wind(d.nightGust), d.nightGust >= GUST_BAD ? "bad" : (d.nightGust >= GUST_WARN ? "warn" : "")) : nb("Low") + nb("Rain") + nb("Wind")) + "</div>";
     var t = (ex.tags[i] || []).indexOf("cold") >= 0 ? '<span class="xt cold">Coldest night</span>' : "";
     var f = d ? (d.night <= 0 ? '<span class="chip ice">Frost tonight</span>' : (d.night <= 2 ? '<span class="chip ice">Frost risk</span>' : "")) : "";
@@ -735,7 +772,7 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
     function box(l, v, u, cls) { return '<div class="mbox ' + (na ? "na" : (cls || "")) + '"><div class="l">' + l + "</div><b>" + (na ? "-" : v) + "</b><small>" + (na ? "" : (u || "")) + "</small></div>"; }
     var h = '<div class="mgrid">', WL = "Wind";
     if (d) {
-      h += box("High", r0(d.high) + "°", "") + box("Low", r0(d.low) + "°", "driving", d.low <= 0 ? "ice" : "") + box("Rain", r0(d.pp) + "%", "chance", d.pp >= 60 ? "warn" : "") +
+      h += box("High", tmp(d.high) + "°", "") + box("Low", tmp(d.low) + "°", "driving", d.low <= 0 ? "ice" : "") + box("Rain", r0(d.pp) + "%", "chance", d.pp >= 60 ? "warn" : "") +
         box("Precip", r1(d.pr), "mm", d.pr >= 5 ? "bad" : (d.pr >= 2 ? "warn" : "")) + box(WL, wind(d.wind), "gust " + wind(d.gust), d.gust >= GUST_BAD ? "bad" : (d.gust >= GUST_WARN ? "warn" : ""));
     } else h += box("High") + box("Low") + box("Rain") + box("Precip") + box("Wind");
     h += "</div>";
@@ -753,11 +790,11 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
       (role === "stay" ? '<span class="tag">overnight</span>' : (role === "start" ? '<span class="tag">start</span>' : "")) + "</div>";
     if (d) {
       var rc = d.pr >= 5 ? "hotter" : (d.pp >= 60 || d.pr >= 2 ? "hot" : ""), gc = d.gust >= GUST_BAD ? "hotter" : (d.gust >= GUST_WARN ? "hot" : "");
-      h += '<div class="m"><span class="' + (d.temp <= 0 ? "cold" : "") + '">' + r0(d.temp) + "°</span>" +
+      h += '<div class="m"><span class="' + (d.temp <= 0 ? "cold" : "") + '">' + tmp(d.temp) + "°</span>" +
         '<span class="' + rc + '"><span class="k">rain</span> ' + r0(d.pp) + "% " + r1(d.pr) + ' mm</span>' +
         '<span><span class="k">cloud</span> ' + r0(d.cloud) + '%</span><span><span class="k">wind</span> ' + wind(d.wind) + " " + windU() + "</span>" +
         '<span class="' + gc + '"><span class="k">gusts</span> ' + wind(d.gust) + "</span></div>" +
-        '<div class="sky">' + d.sky + (role === "stay" && d.low != null ? " · night low " + r0(d.low) + "°" : "") + "</div>";
+        '<div class="sky">' + d.sky + (role === "stay" && d.low != null ? " · night low " + tmp(d.low) + "°" : "") + "</div>";
       var fl = [];
       if (d.ice) fl.push('<span class="chip ice">Ice risk</span>'); else if (d.frost) fl.push('<span class="chip ice">' + d.frost + "</span>");
       if (d.snow) fl.push('<span class="chip ice">Snow</span>');
@@ -779,7 +816,7 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
     if (ex.list.length) {
       var names = { warm: "Warmest day", cold: "Coldest night", wet: "Wettest day", wind: "Windiest day" };
       var rows = [];
-      [["warm", "high", function (v) { return r0(v) + "° high"; }], ["cold", "night", function (v) { return r0(v) + "° overnight low"; }], ["wet", "pr", function (v) { return r1(v) + " mm"; }], ["wind", "gust", function (v) { return "gusts " + wind(v) + " " + windU(); }]].forEach(function (x) {
+      [["warm", "high", function (v) { return tmp(v) + "° high"; }], ["cold", "night", function (v) { return tmp(v) + "° overnight low"; }], ["wet", "pr", function (v) { return r1(v) + " mm"; }], ["wind", "gust", function (v) { return "gusts " + wind(v) + " " + windU(); }]].forEach(function (x) {
         ex.list.forEach(function (e) { if ((ex.tags[e.i] || []).indexOf(x[0]) >= 0) rows.push('<div><span>' + names[x[0]] + " · Stage " + (e.i + 1) + ", " + fmtDate(DAYS[e.i].date) + '</span><span class="v">' + x[2](e.d[x[1]]) + "</span></div>"); });
       });
       if (rows.length) h += '<div class="card pad"><div class="sechead"><h3>Trip extremes</h3><span class="sub">days with a forecast</span></div><div class="ex">' + rows.join("") + "</div></div>";
@@ -848,10 +885,10 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
   }
   function stageCard(day, i, P, ex) {
     var r = routes[day.date], label = "Stage " + (i + 1) + " · " + fmtDate(day.date);
-    if (isPast(i)) return '<a class="stage done" href="#stages" data-stage="' + i + '"><span class="ck">' + SVG_CHECK + '</span><span><b>Stage ' + (i + 1) + "</b> · " + day.from + " to " + day.to + '</span><span class="go">' + SVG_GO + "</span></a>";
+    if (isPast(i)) return '<a class="stage done" id="st-' + i + '" href="#stages" data-stage="' + i + '"><span class="ck">' + SVG_CHECK + '</span><span><b>Stage ' + (i + 1) + "</b> · " + day.from + " to " + day.to + '</span><span class="go">' + SVG_GO + "</span></a>";
     var focus = P.kind === "live" && P.idx === i;
     var tag = focus ? (P.today ? " · today" : (P.tomorrow ? " · tomorrow" : " · up next")) : "";
-    return '<a class="stage' + (focus ? " focus" : "") + '" href="#stages" data-stage="' + i + '"><div class="h">' + thumb(day.to) + '<div class="ht"><div class="no"><span class="ki">' + icon("van") + '</span>Drive · ' + label + tag + '</div><div class="t">' + day.from + " to " + day.to + '</div></div><span class="go">' + SVG_GO + "</span></div>" +
+    return '<a class="stage' + (focus ? " focus" : "") + '" id="st-' + i + '" href="#stages" data-stage="' + i + '"><div class="h">' + thumb(day.to) + '<div class="ht"><div class="no"><span class="ki">' + icon("van") + '</span>Drive · ' + label + tag + '</div><div class="t">' + day.from + " to " + day.to + '</div></div><span class="go">' + SVG_GO + "</span></div>" +
       statsHtml(day, r) + spark(r) + wxBoxes(day, true) + tagsHtml(i, ex) + "</a>";
   }
   function legHead(leg, P) {
@@ -865,7 +902,7 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
       '<div class="sub">The van stays parked. Next stage: ' + fmtDate(next.date) + ", " + next.from + " to " + next.to + ".</div><div>" + askLink("We are staying " + nights + " nights in Almada, across the river from Lisbon, on our family road trip. Suggest things to do with kids, and day trips that work without the campervan.", "Ask Claude for Almada ideas") + "</div></div>";
   }
   function overviewView() {
-    var P = phase(), ex = extremes(), h = "", tk = 0, td = 0, tu = 0, have = 0;
+    var P = phase(), ex = extremes(), h = pillsHtml(-1, false, true), tk = 0, td = 0, tu = 0, have = 0;
     h += '<div class="sub">' + (P.kind === "pre" ? "The whole trip as a race book. Tap a stage for the story, map and climb profile." : (P.kind === "post" ? "Trip finished. All stages are below." : "Finished stages are folded up to one line. Tap any stage to open it again.")) + "</div>";
     DAYS.forEach(function (day, i) {
       var r = routes[day.date]; if (r) { have++; tk += r.dist; td += r.dur * CAMPER; tu += r.up || 0; }
@@ -971,11 +1008,11 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
     h += "<div>" + askLink("We are on our Lisbon road trip in the campervan. Stage " + (i + 1) + " of " + DAYS.length + ", " + day.from + " to " + day.to + ", passing " + listOf(day.via) + ". Tell me more about this stage: the best short stops with kids and dogs, any military history, and anything to watch for on the road. The race book says: " + paras.map(function (x) { return x.speak; }).join(" "), "Ask Claude about this stage") + "</div></div>";
     return h;
   }
-  function pillsHtml(i, withLeg) {
-    var h = '<div class="pills" id="pills">';
+  function pillsHtml(i, withLeg, jump) {
+    var h = '<div class="pills pillbar" id="pills">';
     DAYS.forEach(function (d, k) {
       if (k === 0 || DAYS[k - 1].leg !== d.leg) h += withLeg ? '<button class="pl lk" type="button" data-leg="' + d.leg + '" aria-pressed="' + (state.legView === d.leg) + '">' + LEGS[d.leg] + " overview &rsaquo;</button>" : '<span class="pl">' + LEGS[d.leg] + "</span>";
-      h += '<button class="pill' + (isPast(k) ? " past" : "") + '" type="button" data-stage="' + k + '" aria-pressed="' + (k === i && !(withLeg && state.legView)) + '">' + (k + 1) + ". " + d.from + "</button>";
+      h += '<button class="pill' + (isPast(k) ? " past" : "") + '" type="button" data-k="' + k + '" ' + (jump ? 'data-jump="' + k + '"' : 'data-stage="' + k + '"') + ' aria-pressed="' + (!jump && k === i && !(withLeg && state.legView)) + '">' + (k + 1) + ". " + d.from + "</button>";
     });
     return h + "</div>";
   }
@@ -1105,6 +1142,24 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
   }
 
   // ---------- shell ----------
+  var lastSpy = null, ticking = false;
+  function centerActive() {
+    var bar = $("pills"), pill = bar && bar.querySelector('.pill[aria-pressed="true"]');
+    if (pill) bar.scrollLeft = pill.offsetLeft - (bar.clientWidth - pill.offsetWidth) / 2;
+  }
+  function spy() {
+    var bar = $("pills");
+    if (!bar || !(state.tab === "overview" || (state.tab === "stages" && state.legView))) return;
+    var lim = bar.getBoundingClientRect().bottom + 16, cur = -1, cards = document.querySelectorAll('a.stage[id^="st-"]');
+    for (var k = 0; k < cards.length; k++) if (cards[k].getBoundingClientRect().top <= lim) cur = +cards[k].id.slice(3);
+    if (cur < 0 && cards.length) cur = +cards[0].id.slice(3);
+    if (cur === lastSpy) return;
+    lastSpy = cur;
+    bar.querySelectorAll(".pill").forEach(function (p) { p.classList.toggle("spy", +p.getAttribute("data-k") === cur); });
+    var pill = bar.querySelector('.pill[data-k="' + cur + '"]');
+    if (pill) bar.scrollTo({ left: pill.offsetLeft - (bar.clientWidth - pill.offsetWidth) / 2, behavior: "smooth" });
+  }
+  window.addEventListener("scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(function () { ticking = false; spy(); }); } }, { passive: true });
   var TABS = [["overview", "Overview"], ["stages", "Stages"], ["weather", "Weather"], ["facts", "Facts"]];
   function countText() {
     var P = phase();
@@ -1117,27 +1172,34 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
     var scrollY = window.scrollY, view = $("view");
     $("tabs").innerHTML = TABS.map(function (t) { return '<button class="tab" role="tab" type="button" data-tab="' + t[0] + '" aria-selected="' + (state.tab === t[0]) + '">' + t[1] + "</button>"; }).join("");
     $("count").textContent = countText();
-    $("unit").textContent = units === "km" ? "km · mi" : "mi · km";
+    document.querySelectorAll(".set .seg button").forEach(function (b) { var k = b.getAttribute("data-key"); b.setAttribute("aria-pressed", String(b.getAttribute("data-v") === (k === "units" ? units : k === "tu" ? tu : theme))); });
+    document.documentElement.style.setProperty("--topH", document.querySelector(".top").offsetHeight + "px");
     if (document.activeElement && document.activeElement.type === "time" && soft) return;
     view.innerHTML = state.tab === "overview" ? overviewView() : state.tab === "stages" ? stageView() : state.tab === "weather" ? weatherView() : factsView();
     if (state.tab === "stages") afterStage();
     Object.keys(PLACES).forEach(ensureImg);
-    hydrate(); spUI();
+    hydrate(); spUI(); lastSpy = null; spy(); centerActive();
     if (soft) window.scrollTo(0, scrollY);
   }
   function go(tab) { state.tab = tab; try { history.replaceState(null, "", "#" + tab); } catch (e) {} render(); window.scrollTo(0, 0); }
 
   document.addEventListener("click", function (e) {
-    var t = e.target.closest("[data-tab],[data-stage],[data-act],[data-leg],[data-wxgo]");
+    var t = e.target.closest("[data-tab],[data-stage],[data-act],[data-leg],[data-wxgo],[data-jump]");
     if (!t) return;
     e.preventDefault();
     var act = t.getAttribute("data-act");
     if (act === "refresh") { loadWx(); return; }
-    if (act === "unit") { units = units === "km" ? "mi" : "km"; store("units", units); render(true); return; }
+    if (act === "settings") { var sp = $("set"); sp.hidden = !sp.hidden; $("gear").setAttribute("aria-expanded", String(!sp.hidden)); return; }
+    if (act === "pref") {
+      var key = t.getAttribute("data-key"), val = t.getAttribute("data-v");
+      if (key === "units") units = val; else if (key === "tu") tu = val; else { theme = val; applyTheme(); }
+      store(key, key === "units" ? units : key === "tu" ? tu : theme); render(true); return;
+    }
     if (act === "listen") { spToggle(); return; }
     if (act === "stopsp") { spStop(); return; }
     if (act === "more") { state.open[state.stage] = !state.open[state.stage]; render(true); return; }
     if (act === "mil") { state.milOnly = !state.milOnly; render(true); return; }
+    if (t.hasAttribute("data-jump")) { var jn = $("st-" + t.getAttribute("data-jump")); if (jn) jn.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (t.hasAttribute("data-wxgo")) {
       var dt = t.getAttribute("data-wxgo"); state.wxOpen = dt; state.tab = "weather"; try { history.replaceState(null, "", "#weather"); } catch (x) {}
       render(); state.wxOpen = null;
@@ -1164,7 +1226,7 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
     store("dep-" + date, h); render();
   });
   window.addEventListener("hashchange", function () { var h = location.hash.slice(1); if (TABS.some(function (t) { return t[0] === h; }) && h !== state.tab) { state.tab = h; render(); } });
-  window.addEventListener("resize", function () { if (state.tab === "stages") afterStage(); });
+  window.addEventListener("resize", function () { document.documentElement.style.setProperty("--topH", document.querySelector(".top").offsetHeight + "px"); if (state.tab === "stages") afterStage(); });
   try { if (spOk()) speechSynthesis.onvoiceschanged = function () {}; } catch (e) {}
 
   // ---------- start ----------
