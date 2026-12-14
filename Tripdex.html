@@ -13,7 +13,7 @@
 :root {
   --bg: #eef2f5; --surface: #ffffff; --surface-2: #e4eaef; --fg: #14212b; --muted: #566672; --line: #d3dce3;
   --accent: #0b6e8a; --warn: #a96400; --bad: #b3261e; --ice: #2b5fb8; --ok: #2f7d4f;
-  --warn-bg: #fbeed5; --bad-bg: #f9dedc; --ice-bg: #dfe9fa; --ok-bg: #dff1e5; --accent-bg: #d9eef5; --peach: #d97757; --peach-bg: #fbe9e1; --peach-fg: #8a3b1e; --maps: #34a853; --maps-bg: #e6f4ea; --maps-fg: #137333;
+  --warn-bg: #fbeed5; --bad-bg: #f9dedc; --ice-bg: #dfe9fa; --ok-bg: #dff1e5; --accent-bg: #d9eef5; --peach: #d97757; --peach-bg: #fbe9e1; --peach-fg: #8a3b1e; --maps: #34a853; --maps-bg: #e6f4ea; --maps-fg: #137333; --night: #4f56b8; --night-bg: #eceefb; --night-line: #c7cbee;
   --g0: #8fc79a; --g1: #e3c25a; --g2: #e08f45; --g3: #c9473b;
   --banner: #14212b; --banner-fg: #f2f6f8; --banner-mut: #9fb3c0;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
@@ -22,7 +22,7 @@
   :root {
     --bg: #0e171d; --surface: #16232c; --surface-2: #1d2e39; --fg: #e6eef3; --muted: #93a6b3; --line: #2a3d4a;
     --accent: #5cc3e0; --warn: #f2b45a; --bad: #ff8a80; --ice: #8db4ff; --ok: #6fcf97;
-    --warn-bg: #3a2d14; --bad-bg: #3e1d1b; --ice-bg: #1b2a47; --ok-bg: #173325; --accent-bg: #163240; --peach-bg: #3a2219; --peach-fg: #f2b9a0; --maps-bg: #14301e; --maps-fg: #81c995;
+    --warn-bg: #3a2d14; --bad-bg: #3e1d1b; --ice-bg: #1b2a47; --ok-bg: #173325; --accent-bg: #163240; --peach-bg: #3a2219; --peach-fg: #f2b9a0; --maps-bg: #14301e; --maps-fg: #81c995; --night: #a5adff; --night-bg: #1c2040; --night-line: #343a73;
     --g0: #5fa56e; --g1: #c9a63f; --g2: #cf7a36; --g3: #d6584c;
     --banner: #0a1217; --banner-fg: #e6eef3; --banner-mut: #7f95a3;
     color-scheme: dark;
@@ -220,6 +220,19 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
 .pill.ov[aria-pressed=true] { color: #fff; border-style: solid; }
 .ks { font-size: 0.88rem; padding: 6px 0; border-top: 1px solid var(--line); }
 .ks:first-of-type { border-top: 0; }
+.night { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: var(--night-bg); border: 1px solid var(--night-line); text-decoration: none; color: var(--fg); }
+.night.inl { padding: 10px; border-radius: 10px; }
+.night .nh { display: flex; align-items: center; gap: 12px; }
+.night .nt { flex: 1; min-width: 0; }
+.night .no { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--night); }
+.night .t { font-weight: 800; font-size: 1rem; }
+.night .mbox { border-color: var(--night-line); }
+.night .nnote { font-size: 0.85rem; color: var(--muted); }
+.ni { flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--night); display: inline-flex; align-items: center; justify-content: center; }
+.ni svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ki { display: inline-flex; vertical-align: -4px; margin-right: 6px; }
+.ki svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.mgrid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 @media (max-width: 420px) { .mbox b { font-size: 0.95rem; } .place { grid-template-columns: 64px minmax(0, 1fr); } .place .thumb { width: 64px; height: 64px; } }
 @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
 </style>
@@ -451,7 +464,9 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
     cloud: '<path d="M7 19a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 10a4.5 4.5 0 0 1 0 9z"/>',
     rain: '<path d="M7 14a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 5a4.5 4.5 0 0 1 0 9z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',
     snow: '<path d="M7 14a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 5a4.5 4.5 0 0 1 0 9z"/><path d="M8 18h.01M12 18h.01M16 18h.01M10 21h.01M14 21h.01"/>',
-    wind: '<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>'
+    wind: '<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
+    van: '<path d="M2 17V9a2 2 0 0 1 2-2h9a4 4 0 0 1 3.2 1.6L21 12v5z"/><path d="M2 12h19M10 7v5"/><circle cx="7" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>',
+    bed: '<path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-8v6"/><circle cx="6.5" cy="11.5" r="1.8"/>'
   };
   var SVG_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var SVG_GO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
@@ -676,8 +691,8 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
     if (!w || w.sig !== wxSig(day)) return null;
     var rows = day.wx.map(function (p, k) { return analyse(w.data[k], etaFor(day, p[0], p[1]), k === day.wx.length - 1); });
     var night = rows[rows.length - 1].low;
-    var low = mn([night].concat(rows.map(function (d) { return d.tlo; })).filter(function (x) { return x != null; }));
-    return { rows: rows, high: mx(rows.map(function (d) { return d.thi; })), low: low, night: night, pp: mx(rows.map(function (d) { return d.pp; })),
+    var low = mn(rows.map(function (d) { return d.tlo; }).filter(function (x) { return x != null; })), ld = w.data[w.data.length - 1];
+    return { rows: rows, high: mx(rows.map(function (d) { return d.thi; })), low: low, night: night != null ? night : low, nightPP: mx(nums(ld.precipitation_probability, 21, 32)), nightGust: mx(nums(ld.wind_gusts_10m, 21, 32)), nightWind: mx(nums(ld.wind_speed_10m, 21, 32)), pp: mx(rows.map(function (d) { return d.pp; })),
       pr: routePrecip(rows, w.data), wind: sm(rows.map(function (d) { return d.wind || 0; })) / rows.length, cloud: sm(rows.map(function (d) { return d.cloud || 0; })) / rows.length, gust: mx(rows.map(function (d) { return d.gust; })),
       ice: rows.some(function (d) { return d.ice; }), snow: rows.some(function (d) { return d.snow; }), frostNight: night != null && night <= 0 };
   }
@@ -685,7 +700,7 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
     var list = [];
     DAYS.forEach(function (day, i) { var d = dayWx(day); if (d) list.push({ i: i, d: d }); });
     if (list.length < 2) return { list: list, tags: {} };
-    var def = [["warm", "high", 1], ["cold", "low", -1], ["wet", "pr", 1], ["wind", "gust", 1]], tags = {};
+    var def = [["warm", "high", 1], ["cold", "night", -1], ["wet", "pr", 1], ["wind", "gust", 1]], tags = {};
     def.forEach(function (x) {
       var vals = list.map(function (e) { return Math.round(e.d[x[1]] * 10) / 10 * x[2]; }), best = Math.max.apply(null, vals), worst = Math.min.apply(null, vals);
       if (best === worst) return;
@@ -695,11 +710,24 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
     return { list: list, tags: tags };
   }
   var TAGTXT = { warm: ["Warmest day", "hot"], cold: ["Coldest night", "cold"], wet: ["Wettest day", "wet"], wind: ["Windiest day", ""] };
-  function tagsHtml(i, ex) { var t = ex.tags[i]; return t ? '<div class="tags">' + t.map(function (k) { return '<span class="xt ' + TAGTXT[k][1] + '">' + TAGTXT[k][0] + "</span>"; }).join("") + "</div>" : ""; }
+  function tagsHtml(i, ex) { var t = (ex.tags[i] || []).filter(function (k) { return k !== "cold"; }); return t.length ? '<div class="tags">' + t.map(function (k) { return '<span class="xt ' + TAGTXT[k][1] + '">' + TAGTXT[k][0] + "</span>"; }).join("") + "</div>" : ""; }
+  function nightBlock(i, ex, kind) {
+    if (i >= DAYS.length - 1) return "";
+    var day = DAYS[i], d = dayWx(day), na = !d;
+    function nb(l, v, u, cls) { return '<div class="mbox ' + (na ? "na" : (cls || "")) + '"><div class="l">' + l + "</div><b>" + (na ? "-" : v) + "</b><small>" + (na ? "" : (u || "")) + "</small></div>"; }
+    var boxes = '<div class="mgrid3">' + (d ? nb("Low", r0(d.night) + "°", "overnight", d.night <= 0 ? "ice" : "") + nb("Rain", r0(d.nightPP) + "%", "chance", d.nightPP >= 60 ? "warn" : "") +
+      nb("Wind", wind(d.nightWind), "gust " + wind(d.nightGust), d.nightGust >= GUST_BAD ? "bad" : (d.nightGust >= GUST_WARN ? "warn" : "")) : nb("Low") + nb("Rain") + nb("Wind")) + "</div>";
+    var t = (ex.tags[i] || []).indexOf("cold") >= 0 ? '<span class="xt cold">Coldest night</span>' : "";
+    var f = d ? (d.night <= 0 ? '<span class="chip ice">Frost tonight</span>' : (d.night <= 2 ? '<span class="chip ice">Frost risk</span>' : "")) : "";
+    var head = '<div class="nh"><span class="ni">' + icon("bed") + '</span><div class="nt"><div class="no">Night ' + (i + 1) + " · " + fmtDate(day.date) + '</div><div class="t">' + day.to + "</div></div>" + (kind === "link" ? '<span class="go">' + SVG_GO + "</span>" : "") + "</div>";
+    var body = head + boxes + ((f || t) ? '<div class="tags">' + f + t + "</div>" : "") + (day.endNote ? '<div class="nnote">' + day.endNote + "</div>" : "");
+    if (kind === "link") return '<a class="night" href="#stages" data-stage="' + i + '">' + body + "</a>";
+    return '<div class="night' + (kind === "inline" ? " inl" : "") + '">' + body + "</div>";
+  }
   function skyKind(d) { return d.snow ? "snow" : (d.pr >= 1 || d.pp >= 60 ? "rain" : (d.cloud < 40 ? "sun" : "cloud")); }
   function skyText(d) {
     var k = skyKind(d), t = k === "snow" ? "Snow possible" : (k === "rain" ? (d.pr >= 5 ? "Heavy rain" : "Rain likely") : (k === "sun" ? "Mostly clear" : "Cloudy"));
-    if (d.gust >= GUST_WARN) t += " · windy"; if (d.ice) t += " · ice risk"; else if (d.frostNight) t += " · frost tonight";
+    if (d.gust >= GUST_WARN) t += " · windy"; if (d.ice) t += " · ice risk";;
     return t;
   }
   function wxBoxes(day, link) {
@@ -707,14 +735,14 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
     function box(l, v, u, cls) { return '<div class="mbox ' + (na ? "na" : (cls || "")) + '"><div class="l">' + l + "</div><b>" + (na ? "-" : v) + "</b><small>" + (na ? "" : (u || "")) + "</small></div>"; }
     var h = '<div class="mgrid">', WL = "Wind";
     if (d) {
-      h += box("High", r0(d.high) + "°", "") + box("Low", r0(d.low) + "°", "night", d.low <= 0 ? "ice" : "") + box("Rain", r0(d.pp) + "%", "chance", d.pp >= 60 ? "warn" : "") +
+      h += box("High", r0(d.high) + "°", "") + box("Low", r0(d.low) + "°", "driving", d.low <= 0 ? "ice" : "") + box("Rain", r0(d.pp) + "%", "chance", d.pp >= 60 ? "warn" : "") +
         box("Precip", r1(d.pr), "mm", d.pr >= 5 ? "bad" : (d.pr >= 2 ? "warn" : "")) + box(WL, wind(d.wind), "gust " + wind(d.gust), d.gust >= GUST_BAD ? "bad" : (d.gust >= GUST_WARN ? "warn" : ""));
     } else h += box("High") + box("Low") + box("Rain") + box("Precip") + box("Wind");
     h += "</div>";
     if (na) h += '<div class="nacap">' + (day.date < todayISO() ? "Forecast not kept for past days" : (wxMsg[day.date] || "Loading forecast...")) + "</div>";
     else {
       var f = [];
-      if (d.ice) f.push('<span class="chip ice">Ice risk</span>'); if (d.snow) f.push('<span class="chip ice">Snow</span>'); if (d.frostNight) f.push('<span class="chip ice">Frost tonight</span>');
+      if (d.ice) f.push('<span class="chip ice">Ice risk</span>'); if (d.snow) f.push('<span class="chip ice">Snow</span>');
       if (f.length) h += '<div class="chips">' + f.join("") + "</div>";
     }
     if (link && d) return '<div class="wxb" data-wxgo="' + day.date + '"><div class="wxh"><span class="wi">' + icon(skyKind(d)) + (d.gust >= GUST_WARN ? icon("wind") : "") + '</span><span>' + skyText(d) + '</span><span class="wl">Hourly &rsaquo;</span></div>' + h + "</div>";
@@ -751,19 +779,19 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
     if (ex.list.length) {
       var names = { warm: "Warmest day", cold: "Coldest night", wet: "Wettest day", wind: "Windiest day" };
       var rows = [];
-      [["warm", "high", function (v) { return r0(v) + "° high"; }], ["cold", "low", function (v) { return r0(v) + "° low"; }], ["wet", "pr", function (v) { return r1(v) + " mm"; }], ["wind", "gust", function (v) { return "gusts " + wind(v) + " " + windU(); }]].forEach(function (x) {
+      [["warm", "high", function (v) { return r0(v) + "° high"; }], ["cold", "night", function (v) { return r0(v) + "° overnight low"; }], ["wet", "pr", function (v) { return r1(v) + " mm"; }], ["wind", "gust", function (v) { return "gusts " + wind(v) + " " + windU(); }]].forEach(function (x) {
         ex.list.forEach(function (e) { if ((ex.tags[e.i] || []).indexOf(x[0]) >= 0) rows.push('<div><span>' + names[x[0]] + " · Stage " + (e.i + 1) + ", " + fmtDate(DAYS[e.i].date) + '</span><span class="v">' + x[2](e.d[x[1]]) + "</span></div>"); });
       });
       if (rows.length) h += '<div class="card pad"><div class="sechead"><h3>Trip extremes</h3><span class="sub">days with a forecast</span></div><div class="ex">' + rows.join("") + "</div></div>";
     }
-    h += '<details class="card pad help"><summary>How to read these numbers</summary><ul><li><b>High</b> is the warmest forecast along the route that day. <b>Low</b> is the coldest night or stop temperature.</li><li><b>Rain chance</b> is the highest chance at any stop.</li><li><b>Precip</b> is the total rain you would drive through, estimated from the hourly forecast at each stop.</li><li><b>Wind</b> is the average steady wind over the day, across the weather stops. The small number under it is the strongest gust forecast at any stop. A high van feels gusts above about 55 km/h, and above 75 km/h it is rough.</li></ul></details>';
+    h += '<details class="card pad help"><summary>How to read these numbers</summary><ul><li><b>High</b> is the warmest forecast along the route that day. <b>Low</b> is the coldest temperature during the drive. Each night has its own card with the overnight low, rain chance and wind.</li><li><b>Rain chance</b> is the highest chance at any stop.</li><li><b>Precip</b> is the total rain you would drive through, estimated from the hourly forecast at each stop.</li><li><b>Wind</b> is the average steady wind over the day, across the weather stops. The small number under it is the strongest gust forecast at any stop. A high van feels gusts above about 55 km/h, and above 75 km/h it is rough.</li></ul></details>';
     DAYS.forEach(function (day, i) {
       var past = isPast(i), d = dep(day), dw = dayWx(day);
       var rowsD = dw ? dw.rows : [];
       var open = state.wxOpen ? day.date === state.wxOpen : (had ? openSet[day.date] : (P.kind === "live" ? i === P.idx : i === 0));
       h += '<details class="day' + (past ? " done" : "") + '" data-date="' + day.date + '"' + (open ? " open" : "") + "><summary>";
       if (past) h += '<span class="ck">' + SVG_CHECK + '</span><span style="flex:1;min-width:0"><b style="color:var(--fg)">Stage ' + (i + 1) + ": " + day.from + " to " + day.to + "</b> · " + fmtDate(day.date) + "</span>";
-      else h += '<div class="dh"><h2>Stage ' + (i + 1) + ": " + day.from + " to " + day.to + '</h2><span class="date">' + fmtDate(day.date) + ' <a class="mini" href="#stages" data-stage="' + i + '">View stage &rsaquo;</a></span></div>' + wxBoxes(day) + tagsHtml(i, ex) +
+      else h += '<div class="dh"><h2>Stage ' + (i + 1) + ": " + day.from + " to " + day.to + '</h2><span class="date">' + fmtDate(day.date) + ' <a class="mini" href="#stages" data-stage="' + i + '">View stage &rsaquo;</a></span></div>' + wxBoxes(day) + tagsHtml(i, ex) + nightBlock(i, ex, "inline") +
         '<div class="more"><span class="o">Hourly stops</span><span class="c">Hide stops</span><i class="chev"></i></div>';
       h += "</summary>" +
         '<div class="ctl"><label for="wdep-' + day.date + '">Leave at</label><input type="time" id="wdep-' + day.date + '" data-date="' + day.date + '" value="' + fmtTime(d) + '" step="900"><span>Arrival times follow this.</span></div>' +
@@ -823,7 +851,7 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
     if (isPast(i)) return '<a class="stage done" href="#stages" data-stage="' + i + '"><span class="ck">' + SVG_CHECK + '</span><span><b>Stage ' + (i + 1) + "</b> · " + day.from + " to " + day.to + '</span><span class="go">' + SVG_GO + "</span></a>";
     var focus = P.kind === "live" && P.idx === i;
     var tag = focus ? (P.today ? " · today" : (P.tomorrow ? " · tomorrow" : " · up next")) : "";
-    return '<a class="stage' + (focus ? " focus" : "") + '" href="#stages" data-stage="' + i + '"><div class="h">' + thumb(day.to) + '<div class="ht"><div class="no">' + label + tag + '</div><div class="t">' + day.from + " to " + day.to + '</div></div><span class="go">' + SVG_GO + "</span></div>" +
+    return '<a class="stage' + (focus ? " focus" : "") + '" href="#stages" data-stage="' + i + '"><div class="h">' + thumb(day.to) + '<div class="ht"><div class="no"><span class="ki">' + icon("van") + '</span>Drive · ' + label + tag + '</div><div class="t">' + day.from + " to " + day.to + '</div></div><span class="go">' + SVG_GO + "</span></div>" +
       statsHtml(day, r) + spark(r) + wxBoxes(day, true) + tagsHtml(i, ex) + "</a>";
   }
   function legHead(leg, P) {
@@ -843,6 +871,7 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
       var r = routes[day.date]; if (r) { have++; tk += r.dist; td += r.dur * CAMPER; tu += r.up || 0; }
       if (i === 0 || DAYS[i - 1].leg !== day.leg) { if (i > 0) h += restCard(DAYS[i - 1], day, P); h += legHead(day.leg, P); }
       h += stageCard(day, i, P, ex);
+      if (!isPast(i)) h += nightBlock(i, ex, "link");
     });
     if (have === DAYS.length) h += '<div class="card tot"><span><b>' + dist(tk) + "</b> " + units + ' in total</span><span><b>' + fmtDur(td) + '</b> driving</span><span><b>' + r0(tu) + "</b> m of climbing</span></div>";
     return h;
@@ -980,7 +1009,7 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
         '<div class="tile"><div class="v">' + fmtTime(arrive(day, r)) + '</div><div class="l">arrive, leaving ' + fmtTime(dep(day)) + "</div></div></div>";
       if (r.approx) h += '<div class="banner">Road routing was not available, so distance and time are rough estimates from straight lines.</div>';
     } else h += '<div class="banner">Loading the route...</div>';
-    h += '<div class="card pad" style="display:grid;gap:10px"><div class="sechead"><h3>Weather</h3></div>' + wxBoxes(day, true) + tagsHtml(i, ex) + "</div>";
+    h += '<div class="card pad" style="display:grid;gap:10px"><div class="sechead"><h3>Weather on the drive</h3></div>' + wxBoxes(day, true) + tagsHtml(i, ex) + "</div>" + nightBlock(i, ex, "card");
     h += '<div class="acts">' + mapsBtn(google(day), "Open in Google Maps (live traffic)") + mapsBtn(google(day, true), "Navigate from here") + "</div>";
     h += '<div id="map"></div><div class="sub">The line is an approximate drive from start to finish. Dots are places worth knowing about, and the drive does not have to go through them.</div>';
     h += '<div class="card prof"><div class="ttl"><span>Climb profile, metres above sea level</span><span>' + (r ? dist(r.dist) + " " + units : "") + '</span></div><div class="rd" id="rd"></div><div id="profwrap">' + (r && r.elev ? "" : '<div class="sub" style="padding:20px 0">' + (r ? "Elevation data is not available right now." : "Loading...") + "</div>") + '</div>' +
@@ -1026,7 +1055,7 @@ a.leg-h h2::after { content: " \203A"; color: var(--accent); }
     h += '<div class="acts">' + mapsBtn("https://www.google.com/maps/dir/?api=1&origin=" + a.lat + "," + a.lon + "&destination=" + b.lat + "," + b.lon + "&waypoints=" + way + "&travelmode=driving", "Open whole " + LEGS[leg].toLowerCase() + " in Google Maps") + "</div>";
     h += '<div id="map"></div><div class="sub">Each colour is one stage. The big dots are the nights, the small dots are places worth knowing about.</div>';
     h += '<div class="card prof"><div class="ttl"><span>Climb profile for all ' + idxs.length + " stages, metres</span><span>" + (have === idxs.length ? dist(tk) + " " + units : "") + '</span></div><div class="rd" id="rd"></div><div id="profwrap">' + (have === idxs.length ? "" : '<div class="sub" style="padding:20px 0">Loading...</div>') + '</div><div class="leg"><span><i style="background:var(--g0)"></i>flat to 2%</span><span><i style="background:var(--g1)"></i>2 to 4%</span><span><i style="background:var(--g2)"></i>4 to 7%</span><span><i style="background:var(--g3)"></i>steep</span></div></div>';
-    h += '<div class="sechead"><h3>Stages</h3></div>' + idxs.map(function (i) { return stageCard(DAYS[i], i, P, ex); }).join("");
+    h += '<div class="sechead"><h3>Stages</h3></div>' + idxs.map(function (i) { return stageCard(DAYS[i], i, P, ex) + (isPast(i) ? "" : nightBlock(i, ex, "link")); }).join("");
     return h;
   }
   function afterStage() {
